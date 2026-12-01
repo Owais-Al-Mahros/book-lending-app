@@ -1,0 +1,47 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mobile/core/network/api_exception.dart';
+import 'package:mobile/features/auth/data/auth_repository.dart';
+
+import 'auth_event.dart';
+import 'auth_state.dart';
+
+class AuthBloc extends Bloc<AuthEvent, AuthState> {
+  final AuthRepository _authRepository;
+
+  AuthBloc(this._authRepository) : super(AuthInitial()) {
+    on<LoginSubmitted>(_onLogin);
+    on<RegisterSubmitted>(_onRegister);
+  }
+
+  Future<void> _onLogin(LoginSubmitted event, Emitter<AuthState> emit) async {
+    emit(AuthLoading());
+    try {
+      final authResponse = await _authRepository.login(
+        phone: event.phone,
+        password: event.password,
+      );
+      emit(AuthSuccess(authResponse.user));
+    } on ApiException catch (e) {
+      emit(AuthFailure(e.message));
+    }
+  }
+
+  Future<void> _onRegister(
+    RegisterSubmitted event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(AuthLoading());
+    try {
+      final authResponse = await _authRepository.register(
+        name: event.name,
+        phone: event.phone,
+        password: event.password,
+      );
+      emit(AuthSuccess(authResponse.user));
+    } on ApiException catch (e) {
+      emit(AuthFailure(e.message));
+    } catch (_) {
+      emit(const AuthFailure('Unexpected error occurred. Please try again.'));
+    }
+  }
+}

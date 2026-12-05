@@ -3,9 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:mobile/features/auth/bloc/auth_event.dart';
 import 'package:mobile/features/auth/bloc/auth_state.dart';
-import 'package:mobile/features/home/ui/home_page.dart';
 import 'package:mobile/features/pages/colors.dart';
 import 'package:mobile/features/pages/login_page/my_widgets.dart';
+import 'package:mobile/features/pages/home_page/home_page.dart';
+import 'package:mobile/features/pages/login_page/sign_up_page.dart';
+import 'package:mobile/core/utils/validators.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -35,7 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
     context.read<AuthBloc>().add(
       LoginSubmitted(
         phone: _phoneController.text.trim(),
-        password: _passwordController.text,
+        password: _passwordController.text.trim(),
       ),
     );
   }
@@ -44,12 +46,14 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
+        if (ModalRoute.of(context)?.isCurrent != true) return;
         if (state is AuthFailure) {
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(state.message)));
         } else if (state is AuthSuccess) {
-          Navigator.of(context).pushReplacement(
+          Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => HomePage(user: state.user)),
+            (route) => false,
           );
         }
       },
@@ -103,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         hint: "Phone number",
                         icon: Icons.phone,
                         controller: _phoneController,
-                        validator: validatePhone,
+                        validator: Validators.validatePhone,
                         keyboardType: TextInputType.phone,
                       ),
                       SizedBox(height: 10),
@@ -111,7 +115,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         hint: "Password",
                         icon: Icons.lock,
                         controller: _passwordController,
-                        validator: validatePassword,
+                        validator: Validators.validatePassword,
                         obscure: _obscurePassword,
                         suffix: IconButton(
                           onPressed: () {
@@ -265,7 +269,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           SizedBox(width: 5),
                           TextButton(
                             //on worked in the future
-                            onPressed: () {},
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => SignUpPage(),
+                                ),
+                              );
+                            },
                             child: Text(
                               "Sign Up",
                               style: TextStyle(
@@ -287,19 +298,4 @@ class _LoginScreenState extends State<LoginScreen> {
       },
     );
   }
-}
-
-String? validatePhone(String? value) {
-  final text = value?.trim() ?? '';
-  if (text.isEmpty) return 'Enter your phone number';
-  if (!RegExp(r'^\d{10}$').hasMatch(text)) {
-    return 'Phone number must be 10 digits';
-  }
-  return null;
-}
-
-String? validatePassword(String? value) {
-  if (value == null || value.isEmpty) return 'Enter your password';
-  if (value.length < 6) return 'At least 6 characters';
-  return null;
 }

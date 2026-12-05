@@ -16,7 +16,7 @@ class AuthRepository {
     required String password,
   }) {
     return _authenticate(ApiConstants.login, {
-      'phone': phone,
+      'login': phone,
       'password': password,
     });
   }
@@ -41,7 +41,7 @@ class AuthRepository {
       final response = await _client.dio.post(path, data: body);
       final data = response.data['data'] as Map<String, dynamic>;
       final token = data['token'] as String;
-      //save token in every success login 
+      //save token in every success login
       await _client.tokenStorage.saveToken(token);
 
       return AuthResponse(

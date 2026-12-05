@@ -30,3 +30,7 @@ class RegisterSubmitted extends AuthEvent {
   List<Object> get props => [name, phone, password];
 }
 
+class AuthCheckRequested extends AuthEvent {
+  const AuthCheckRequested();
+}
+

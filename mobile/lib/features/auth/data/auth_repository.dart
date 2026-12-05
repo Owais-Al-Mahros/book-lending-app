@@ -94,4 +94,8 @@ class AuthRepository {
       throw _mapError(e);
     }
   }
+
+  Future<void> cleanToken() async {
+    await _client.tokenStorage.clearToken();
+  }
 }

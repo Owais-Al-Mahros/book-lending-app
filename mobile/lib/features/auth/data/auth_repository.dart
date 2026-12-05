@@ -80,4 +80,18 @@ class AuthRepository {
       statusCode: e.response?.statusCode,
     );
   }
+
+  Future<bool> hasToken() async {
+    final token = await _client.tokenStorage.readToken();
+    return token != null;
+  }
+
+  Future<User> getCurrentUser() async {
+    try {
+      final response = await _client.dio.get(ApiConstants.user);
+      return User.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 }

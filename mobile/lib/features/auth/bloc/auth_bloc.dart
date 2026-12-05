@@ -1,7 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/features/auth/data/auth_repository.dart';
-import 'package:flutter/foundation.dart';
 
 import 'auth_event.dart';
 import 'auth_state.dart';
@@ -13,6 +12,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<LoginSubmitted>(_onLogin);
     on<RegisterSubmitted>(_onRegister);
     on<AuthCheckRequested>(_onAuthCheckRequested);
+    on<LogoutRequested>(_onLogout);
   }
 
   Future<void> _onLogin(LoginSubmitted event, Emitter<AuthState> emit) async {
@@ -69,5 +69,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-
+  Future<void> _onLogout(LogoutRequested event, Emitter<AuthState> emit) async {
+    emit(AuthLoading());
+    try {
+      await _authRepository.logout();
+      emit(AuthUnauthenticated());
+    } on ApiException catch (e) {
+      emit(AuthFailure(e.message));
+    } catch (_) {
+      emit(const AuthFailure('Unexpected error occurred. Please try again.'));
+    }
+  }
 }

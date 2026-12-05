@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/features/auth/ui/logout_button.dart';
 import 'package:mobile/models/user.dart';
 
 // الصفحة الرئيسية التي تستقبل كائن User
@@ -13,14 +14,7 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Home Page'),
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () {
-              Navigator.pop(context);
-            },
-          ),
-        ],
+        actions: const [LogoutButton()],
       ),
       body: Padding(
         padding: const EdgeInsets.all(20.0),

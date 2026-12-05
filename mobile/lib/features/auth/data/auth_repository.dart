@@ -53,6 +53,15 @@ class AuthRepository {
     }
   }
 
+  Future<void> logout() async {
+    try {
+      await _client.dio.post(ApiConstants.logout);
+    } on DioException catch (_) {
+      // ignore error, we will clear the token anyway
+    }
+    await _client.tokenStorage.clearToken();
+  }
+
   //backend is slowly or not available
   ApiException _mapError(DioException e) {
     if (e.type == DioExceptionType.connectionTimeout ||

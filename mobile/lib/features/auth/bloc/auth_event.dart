@@ -34,3 +34,6 @@ class AuthCheckRequested extends AuthEvent {
   const AuthCheckRequested();
 }
 
+class LogoutRequested extends AuthEvent {
+  const LogoutRequested();
+}

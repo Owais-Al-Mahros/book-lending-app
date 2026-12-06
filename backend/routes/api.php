@@ -14,21 +14,21 @@ Route::get('/ping', function () {
     return response()->json(['message' => 'pong']);
 });
 
-// sin in , login
-Route::post('/register', [AuthController::class, 'register']); // registing to the app
-Route::post('/login', [AuthController::class, 'login']); // login to the app
-Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']); // logout from the app
-    Route::patch('/addEmail', [AuthController::class, 'addEmail']); //  add email to the app
-});
-// still working on it  (Owais)
+// Authentication
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 
-// lockup for the book by the isbn (Raghad):
-Route::get('/books/lookup/{isbn}', [BookController::class, 'lookup']);
-// store new book (Raghad) :
-Route::post('/books', [BookController::class, 'store']);
-// get categories (raghad) :
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::patch('/addEmail', [AuthController::class, 'addEmail']);
+});
+
+// Categories
 Route::get('/categories', [CategoryController::class, 'index']);
-// get books (raghad) :
+
+// Books
 Route::get('/books', [BookController::class, 'index']);
+Route::get('/books/lookup/{isbn}', [BookController::class, 'lookup']);
+Route::post('/books', [BookController::class, 'store']);

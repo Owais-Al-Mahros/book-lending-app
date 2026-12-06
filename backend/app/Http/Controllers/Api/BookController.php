@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Exceptions\ExternalServiceException;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexBookRequest;
+use App\Http\Requests\LookupBookRequest;
+use App\Http\Requests\StoreBookRequest;
+use App\Http\Resources\BookResource;
+use App\Services\BookService;
+use App\Services\OpenLibraryService;
+use App\Support\ApiResponse;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\JsonResponse;
+use Throwable;
+
+class BookController extends Controller
+{
+    public function index(IndexBookRequest $request, BookService $service): JsonResponse
+    {
+        $validated = $request->validated();
+
+        $perPage = $validated['per_page'] ?? 12;
+        $categoryIds = $validated['category_ids'] ?? [];
+
+        $books = $service->getBooks($categoryIds, $perPage);
+
+        $paginatedData = BookResource::collection($books)
+            ->response()
+            ->getData(true);
+
+        return ApiResponse::success([
+            'books' => $paginatedData['data'],
+            'links' => $paginatedData['links'],
+            'meta' => $paginatedData['meta'],
+        ], 'Books retrieved successfully.');
+    }
+
+    public function lookup(
+        LookupBookRequest $request,
+        OpenLibraryService $service
+    ): JsonResponse {
+        $isbn = $request->validated('isbn');
+        try {
+            $book = $service->lookupByIsbn($isbn);
+            if ($book === null) {
+                return ApiResponse::error(
+                    'Book not found. Please enter the details manually.',
+                    404
+                );
+            }
+
+            return ApiResponse::success(
+                $book,
+                'Book found successfully.'
+            );
+        } catch (ConnectionException|ExternalServiceException $e) {
+            report($e);
+
+            return ApiResponse::error(
+                'External book service is unavailable. Please enter the details manually.', 503
+            );
+        }
+    }
+
+    public function store(StoreBookRequest $request, BookService $service): JsonResponse
+    {
+        try {
+            $book = $service->create(
+                $request->validated(),
+                $request->file('cover_image')
+            );
+        } catch (Throwable $e) {
+            report($e);
+
+            return ApiResponse::error('Failed to create book.', 500);
+        }
+
+        return ApiResponse::success(
+            new BookResource($book),
+            'Book created successfully.',
+            201
+        );
+    }
+}

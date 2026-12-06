@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mobile/features/auth/ui/logout_button.dart';
 import 'package:mobile/models/user.dart';
+import 'package:mobile/features/profile/ui/profile_page.dart';
 
 // الصفحة الرئيسية التي تستقبل كائن User
 class HomePage extends StatelessWidget {
@@ -57,14 +58,27 @@ class HomePage extends StatelessWidget {
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
                 children: [
-                  _buildQuickCard(Icons.person, 'profile', Colors.blue),
-                  _buildQuickCard(Icons.settings, 'setting', Colors.teal),
+                  Container(
+                    width: 200,
+                    height: 200,
+                    child: MaterialButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => const ProfilePage(),
+                          ),
+                        );
+                      },
+                      child: Icon(Icons.person, size: 36, color: Colors.blue),
+                    ),
+                  ),
+                  _buildQuickCard(Icons.settings, 'Setting', Colors.teal),
                   _buildQuickCard(
                     Icons.notifications,
-                    'notification',
+                    'Notification',
                     Colors.orange,
                   ),
-                  _buildQuickCard(Icons.help_outline, 'help', Colors.purple),
+                  _buildQuickCard(Icons.help_outline, 'Help', Colors.purple),
                 ],
               ),
             ),

@@ -19,9 +19,18 @@ class LogoutButton extends StatelessWidget {
           );
         }
       },
-      child: IconButton(
-        icon: const Icon(Icons.logout),
-        onPressed: () => context.read<AuthBloc>().add(const LogoutRequested()),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () =>
+                context.read<AuthBloc>().add(const LogoutRequested()),
+          ),
+          Text(
+            "Log out",
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          ),
+        ],
       ),
     );
   }

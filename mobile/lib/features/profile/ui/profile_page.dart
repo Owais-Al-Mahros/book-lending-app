@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:mobile/features/auth/bloc/auth_state.dart';
-import 'package:mobile/features/auth/ui/logout_button.dart';
+import 'package:mobile/features/profile/ui/logout_button.dart';
 import 'package:mobile/features/pages/colors.dart';
+import 'package:mobile/features/profile/ui/personal_info.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -22,14 +23,7 @@ class ProfilePage extends StatelessWidget {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [MyColors.color5, MyColors.color3, MyColors.color1],
-            stops: [0.0, 0.5, 1.0],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: MyColors.backgroundColor),
         child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
@@ -71,6 +65,8 @@ class ProfilePage extends StatelessWidget {
                           color: MyColors.basicColor,
                         ),
                         "Personal Info",
+                        PersonalInfoPage(),
+                        context,
                       ),
                       _myField(
                         const Icon(
@@ -78,6 +74,8 @@ class ProfilePage extends StatelessWidget {
                           color: MyColors.basicColor,
                         ),
                         "Delivery address",
+                        PersonalInfoPage(),
+                        context,
                       ),
                       _myField(
                         const Icon(
@@ -85,6 +83,8 @@ class ProfilePage extends StatelessWidget {
                           color: MyColors.basicColor,
                         ),
                         "Payment methods",
+                        PersonalInfoPage(),
+                        context,
                       ),
                       _myField(
                         const Icon(
@@ -92,6 +92,8 @@ class ProfilePage extends StatelessWidget {
                           color: MyColors.basicColor,
                         ),
                         "Previously borrowed",
+                        PersonalInfoPage(),
+                        context,
                       ),
                       Container(
                         decoration: BoxDecoration(
@@ -116,7 +118,7 @@ class ProfilePage extends StatelessWidget {
   }
 }
 
-Widget _myField(Icon icon, String title) {
+Widget _myField(Icon icon, String title, Widget page, BuildContext context) {
   return Container(
     decoration: BoxDecoration(
       color: Colors.white,
@@ -126,7 +128,10 @@ Widget _myField(Icon icon, String title) {
     height: 50,
     margin: EdgeInsets.symmetric(vertical: 10),
     child: MaterialButton(
-      onPressed: () {},
+      onPressed: () {
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (context) => page));
+      },
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mobile/features/auth/ui/logout_button.dart';
+import 'package:mobile/features/profile/ui/logout_button.dart';
 import 'package:mobile/models/user.dart';
 import 'package:mobile/features/profile/ui/profile_page.dart';
 

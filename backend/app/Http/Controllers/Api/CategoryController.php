@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CategoryResource;
-use Illuminate\Http\JsonResponse;
 use App\Models\Category;
 use App\Support\ApiResponse;
+use Illuminate\Http\JsonResponse;
 
 class CategoryController extends Controller
 {
-    public function index() :JsonResponse
+    public function index(): JsonResponse
     {
         $categories = Category::select('id', 'name')->orderBy('name', 'asc')->get();
 

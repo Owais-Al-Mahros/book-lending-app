@@ -9,6 +9,20 @@ use Illuminate\Support\Facades\Http;
 
 class OpenLibraryService
 {
+    private function extractNames(mixed $items): array
+    {
+        if (! is_array($items)) {
+            return [];
+        }
+
+        $names = array_column($items, 'name');
+
+        return array_values(array_filter(
+            $names,
+            fn ($name) => is_string($name) && trim($name) !== ''
+        ));
+    }
+
     private function matchCategories(array $subjects): array
     {
         $normalizedSubjects = array_map(
@@ -111,20 +125,26 @@ class OpenLibraryService
         if ($book === null) {
             return null;
         }
-        $authors = array_column($book['authors'] ?? [], 'name');
+
+        $authors = $this->extractNames($book['authors'] ?? []);
         $author = implode(', ', $authors);
+
+        $subjects = $this->extractNames($book['subjects'] ?? []);
+
         $coverUrl = $book['cover']['large']
             ?? $book['cover']['medium']
             ?? $book['cover']['small']
             ?? null;
-        $subjects = array_column($book['subjects'] ?? [], 'name');
+
+        $title = $book['title'] ?? null;
+
         $description = $this->fetchDescription($isbn);
 
         return [
             'isbn' => $isbn,
-            'title' => $book['title'] ?? null,
+            'title' => is_string($title) ? $title : null,
             'author' => $author,
-            'cover_url' => $coverUrl,
+            'cover_url' => is_string($coverUrl) ? $coverUrl : null,
             'suggested_categories' => $this->matchCategories($subjects),
             'description' => $description,
         ];

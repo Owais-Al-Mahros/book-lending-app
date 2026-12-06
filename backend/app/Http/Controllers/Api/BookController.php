@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\DuplicateBookException;
 use App\Exceptions\ExternalServiceException;
+use App\Exceptions\PotentialDuplicateBookException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IndexBookRequest;
 use App\Http\Requests\LookupBookRequest;
@@ -64,12 +66,33 @@ class BookController extends Controller
         }
     }
 
-    public function store(StoreBookRequest $request, BookService $service): JsonResponse
-    {
+    public function store(
+        StoreBookRequest $request,
+        BookService $service
+    ): JsonResponse {
         try {
             $book = $service->create(
                 $request->validated(),
                 $request->file('cover_image')
+            );
+        } catch (DuplicateBookException $e) {
+            return ApiResponse::error(
+                $e->getMessage(),
+                409,
+                [
+                    'code' => 'DUPLICATE_ISBN',
+                    'existing_book' => new BookResource($e->book),
+                    'is_deleted' => $e->book->trashed(),
+                ]
+            );
+        } catch (PotentialDuplicateBookException $e) {
+            return ApiResponse::error(
+                $e->getMessage(),
+                409,
+                [
+                    'code' => 'POTENTIAL_DUPLICATE',
+                    'similar_books' => BookResource::collection($e->books),
+                ]
             );
         } catch (Throwable $e) {
             report($e);

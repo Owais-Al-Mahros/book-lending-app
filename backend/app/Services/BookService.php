@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Exceptions\DuplicateBookException;
+use App\Exceptions\PotentialDuplicateBookException;
 use App\Models\Book;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -14,9 +17,38 @@ class BookService
 {
     public function create(array $data, ?UploadedFile $coverImage = null): Book
     {
+        $isbn = $data['isbn'] ?? null;
+
+        if ($isbn !== null) {
+            $existingBook = Book::withTrashed()
+                ->with('categories')
+                ->where('isbn', $isbn)
+                ->first();
+
+            if ($existingBook !== null) {
+                throw new DuplicateBookException($existingBook);
+            }
+        }       $confirmDifferentEdition = (bool) ($data['confirm_different_edition'] ?? false);
+
+        if (! $confirmDifferentEdition) {
+            $query = Book::with('categories')
+                ->where('title', $data['title'])
+                ->where('author', $data['author']);
+
+            if ($isbn !== null) {
+                $query->whereNull('isbn');
+            }
+
+            $similarBooks = $query->get();
+
+            if ($similarBooks->isNotEmpty()) {
+                throw new PotentialDuplicateBookException($similarBooks);
+            }
+        }
+
         $categoryIds = $data['category_ids'];
 
-        unset($data['category_ids'], $data['use_external_cover']);
+        unset($data['category_ids'],$data['confirm_different_edition']);
 
         $coverPath = null;
         try {
@@ -40,6 +72,21 @@ class BookService
                 $book->save();
                 $book->categories()->attach($categoryIds);
             });
+        } catch (UniqueConstraintViolationException $e) {
+            $this->cleanupCover($coverPath);
+
+            if ($isbn !== null) {
+                $existingBook = Book::withTrashed()
+                    ->with('categories')
+                    ->where('isbn', $isbn)
+                    ->first();
+
+                if ($existingBook !== null) {
+                    throw new DuplicateBookException($existingBook);
+                }
+            }
+
+            throw $e;
         } catch (Throwable $e) {
             $this->cleanupCover($coverPath);
             throw $e;

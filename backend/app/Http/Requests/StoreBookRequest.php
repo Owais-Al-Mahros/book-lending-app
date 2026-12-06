@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Rules\ValidIsbn;
+use App\Support\Isbn;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreBookRequest extends FormRequest
@@ -20,7 +21,11 @@ class StoreBookRequest extends FormRequest
         $isbn = $this->input('isbn');
 
         if (is_string($isbn)) {
-            $normalized = strtoupper(str_replace(['-', ' '], '', $isbn));
+            $normalized = Isbn::normalize($isbn);
+
+            if (Isbn::isValid($normalized)) {
+                $normalized = Isbn::toIsbn13($normalized);
+            }
 
             $this->merge([
                 'isbn' => $normalized === '' ? null : $normalized,
@@ -37,15 +42,14 @@ class StoreBookRequest extends FormRequest
                 'nullable',
                 'string',
                 new ValidIsbn,
-                'unique:books,isbn',
             ],
             'price' => 'required|numeric|decimal:0,2|min:0|max:99999999.99',
-            'total_quantity' => 'required|integer|min:0|max:4294967295',
+            'total_quantity' => 'required|integer|min:1|max:4294967295',
             'description' => 'required|string|max:5000',
             'cover_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'category_ids' => 'required|array|list|min:1|max:20',
             'category_ids.*' => 'required|integer|distinct|exists:categories,id',
-            'use_external_cover' => 'sometimes|boolean|declined',
+            'confirm_different_edition' => 'sometimes|boolean',
         ];
     }
 }

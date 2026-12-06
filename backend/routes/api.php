@@ -25,10 +25,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/addEmail', [AuthController::class, 'addEmail']);
 });
 
-// Categories
+// Public routes
 Route::get('/categories', [CategoryController::class, 'index']);
-
-// Books
 Route::get('/books', [BookController::class, 'index']);
-Route::get('/books/lookup/{isbn}', [BookController::class, 'lookup']);
-Route::post('/books', [BookController::class, 'store']);
+
+// Owner routes
+Route::middleware(['auth:sanctum', 'role:owner'])->group(function () {
+
+    Route::get('/books/lookup/{isbn}', [BookController::class, 'lookup']);
+
+    Route::post('/books', [BookController::class, 'store']);
+
+});

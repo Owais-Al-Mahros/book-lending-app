@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Rules\ValidIsbn;
+use App\Support\Isbn;
 use Illuminate\Foundation\Http\FormRequest;
 
 class LookupBookRequest extends FormRequest
@@ -17,9 +18,7 @@ class LookupBookRequest extends FormRequest
         $isbn = $this->route('isbn');
 
         if (is_string($isbn)) {
-            $isbn = strtoupper(
-                str_replace(['-', ' '], '', $isbn)
-            );
+            $isbn = Isbn::normalize($isbn);
         }
 
         $this->merge(['isbn' => $isbn]);

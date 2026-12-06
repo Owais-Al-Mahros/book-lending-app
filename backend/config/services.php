@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'stripe' => [
+        'secret'         => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
+    'payment' => [
+        'driver' => env('PAYMENT_DRIVER', 'fake'),
+    ],
+
 ];

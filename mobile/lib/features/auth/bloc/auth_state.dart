@@ -12,6 +12,8 @@ class AuthInitial extends AuthState {}
 
 class AuthLoading extends AuthState {}
 
+class AuthUnauthenticated extends AuthState {}
+
 class AuthSuccess extends AuthState {
   final User user;
   const AuthSuccess(this.user);

@@ -21,7 +21,6 @@ class ApiClient {
           },
         ),
       ) {
-    
     //if the user is logged in, add the token to the request header
     dio.interceptors.add(
       InterceptorsWrapper(
@@ -30,6 +29,9 @@ class ApiClient {
           if (token != null) {
             options.headers['Authorization'] = 'Bearer $token';
           }
+          dio.interceptors.add(
+            LogInterceptor(requestBody: true, responseBody: true),
+          );
           return handler.next(options);
         },
       ),

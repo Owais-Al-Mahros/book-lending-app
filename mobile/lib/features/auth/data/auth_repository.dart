@@ -16,7 +16,7 @@ class AuthRepository {
     required String password,
   }) {
     return _authenticate(ApiConstants.login, {
-      'phone': phone,
+      'login': phone,
       'password': password,
     });
   }
@@ -41,7 +41,7 @@ class AuthRepository {
       final response = await _client.dio.post(path, data: body);
       final data = response.data['data'] as Map<String, dynamic>;
       final token = data['token'] as String;
-      //save token in every success login 
+      //save token in every success login
       await _client.tokenStorage.saveToken(token);
 
       return AuthResponse(
@@ -51,6 +51,15 @@ class AuthRepository {
     } on DioException catch (e) {
       throw _mapError(e);
     }
+  }
+
+  Future<void> logout() async {
+    try {
+      await _client.dio.post(ApiConstants.logout);
+    } on DioException catch (_) {
+      // ignore error, we will clear the token anyway
+    }
+    await _client.tokenStorage.clearToken();
   }
 
   //backend is slowly or not available
@@ -79,5 +88,23 @@ class AuthRepository {
       'An Unexpected Error Occurred!',
       statusCode: e.response?.statusCode,
     );
+  }
+
+  Future<bool> hasToken() async {
+    final token = await _client.tokenStorage.readToken();
+    return token != null;
+  }
+
+  Future<User> getCurrentUser() async {
+    try {
+      final response = await _client.dio.get(ApiConstants.user);
+      return User.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  Future<void> cleanToken() async {
+    await _client.tokenStorage.clearToken();
   }
 }

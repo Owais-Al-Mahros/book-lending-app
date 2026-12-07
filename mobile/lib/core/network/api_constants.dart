@@ -9,6 +9,7 @@ class ApiConstants {
     return 'http://127.0.0.1:8000/api';
   }
 
+  static const String user = '/user';
   static const String ping = '/ping';
   static const String register = '/register';
   static const String login = '/login';

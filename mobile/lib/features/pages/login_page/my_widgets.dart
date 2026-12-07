@@ -8,6 +8,7 @@ class MyTextField extends StatelessWidget {
   final Widget? suffix;
   final TextEditingController? controller;
   final String? Function(String?)? validator;
+  final TextInputType? keyboardType;
 
   const MyTextField({
     super.key,
@@ -17,6 +18,7 @@ class MyTextField extends StatelessWidget {
     this.suffix,
     this.controller,
     this.validator,
+    this.keyboardType,
   });
 
   @override
@@ -27,6 +29,7 @@ class MyTextField extends StatelessWidget {
         controller: controller,
         validator: validator,
         obscureText: obscure,
+        keyboardType: keyboardType,
         decoration: InputDecoration(
           filled: true,
           fillColor: MyColors.color3,

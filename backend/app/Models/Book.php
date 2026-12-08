@@ -10,13 +10,14 @@ class Book extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['title', 'author', 'isbn', 'price',
+    protected $fillable = ['title', 'author', 'isbn', 'price', 'number_of_pages',
         'total_quantity', 'description', 'cover_image'];
 
     protected function casts(): array
     {
         return [
             'price' => 'decimal:2',
+            'number_of_pages' => 'integer',
             'total_quantity' => 'integer',
             'available_quantity' => 'integer',
         ];

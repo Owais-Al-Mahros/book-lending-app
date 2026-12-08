@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('author');
             $table->string('isbn')->nullable()->unique();
             $table->decimal('price', 10, 2);
+            $table->unsignedInteger('number_of_pages');
             $table->unsignedInteger('total_quantity');
             $table->unsignedInteger('available_quantity');
             $table->text('description');

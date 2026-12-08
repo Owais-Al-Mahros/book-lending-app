@@ -22,6 +22,7 @@ class BookResource extends JsonResource
             'categories' => CategoryResource::collection(
                 $this->whenLoaded('categories')),
             'price' => $this->price,
+            'number_of_pages' => $this->number_of_pages,
             'total_quantity' => $this->total_quantity,
             'available_quantity' => $this->available_quantity,
             'description' => $this->description,

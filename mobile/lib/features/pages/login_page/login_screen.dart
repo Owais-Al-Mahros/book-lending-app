@@ -4,8 +4,9 @@ import 'package:mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:mobile/features/auth/bloc/auth_event.dart';
 import 'package:mobile/features/auth/bloc/auth_state.dart';
 import 'package:mobile/features/pages/colors.dart';
+import 'package:mobile/features/pages/home_page/nav_bar_page.dart';
 import 'package:mobile/features/pages/login_page/my_widgets.dart';
-import 'package:mobile/features/pages/home_page/home_page.dart';
+import 'package:mobile/features/pages/home_page/profile_tab_page.dart';
 import 'package:mobile/features/pages/login_page/sign_up_page.dart';
 import 'package:mobile/core/utils/validators.dart';
 
@@ -52,7 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
               .showSnackBar(SnackBar(content: Text(state.message)));
         } else if (state is AuthSuccess) {
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => HomePage(user: state.user)),
+            MaterialPageRoute(builder: (_) => NavBarPage(user: state.user,)),
             (route) => false,
           );
         }
@@ -101,7 +102,31 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       SizedBox(height: 2),
-                      LineText(text: "Sign in to continue"),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            height: 1,
+                            width: 70,
+                            color: MyColors.color2,
+                          ),
+                          SizedBox(width: 5),
+                          Text(
+                            "Sign in to continue",
+                            style: TextStyle(
+                              color: MyColors.basicColor,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                          SizedBox(width: 5),
+                          Container(
+                            height: 1,
+                            width: 70,
+                            color: MyColors.color2,
+                          ),
+                        ],
+                      ),
                       SizedBox(height: 5),
                       MyTextField(
                         hint: "Phone number",
@@ -132,13 +157,12 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ),
-                      SizedBox(height: 3),
+                      SizedBox(height: 2),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
                           Row(
                             children: [
-                              SizedBox(width: 20),
                               Container(
                                 width: 35,
                                 height: 35,
@@ -166,7 +190,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ],
                           ),
-                          SizedBox(width: 50),
                           TextButton(
                             onPressed: () {},
                             child: Text(
@@ -211,47 +234,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      LineText(text: "Or"),
-                      SizedBox(height: 3),
-                      Container(
-                        height: 50,
-                        width: 350,
-                        child: MaterialButton(
-                          onPressed: () {},
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(50),
-                            side: BorderSide(
-                              color: MyColors.basicColor,
-                              width: 1,
-                            ),
-                          ),
-                          color: MyColors.color3,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                height: 30,
-                                width: 30,
-                                child: Image.asset(
-                                  "lib/features/images/google.png",
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              SizedBox(width: 10),
-                              Text(
-                                "Continue with Google",
-                                style: TextStyle(
-                                  color: MyColors.basicColor,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                       SizedBox(height: 2),

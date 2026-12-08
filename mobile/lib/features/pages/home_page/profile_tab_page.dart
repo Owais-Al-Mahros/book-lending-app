@@ -3,16 +3,16 @@ import 'package:mobile/features/auth/ui/logout_button.dart';
 import 'package:mobile/models/user.dart';
 
 // الصفحة الرئيسية التي تستقبل كائن User
-class HomePage extends StatelessWidget {
+class ProfileTabPage extends StatelessWidget {
   final User user;
 
-  const HomePage({super.key, required this.user});
+  const ProfileTabPage({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Home Page'),
+        title: const Text('Profile Page'),
         centerTitle: true,
         actions: const [LogoutButton()],
       ),

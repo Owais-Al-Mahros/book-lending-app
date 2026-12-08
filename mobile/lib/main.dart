@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/core/network/api_client.dart';
 import 'package:mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:mobile/features/auth/data/auth_repository.dart';
+import 'package:mobile/features/pages/login_page/my_widgets.dart';
 import 'package:mobile/features/pages/login_page/splash_screen.dart';
 
 void main() {
@@ -24,9 +25,11 @@ class MyApp extends StatelessWidget {
     return BlocProvider(
       create: (_) => AuthBloc(authRepository),
       child: MaterialApp(
+        theme: ThemeData(scaffoldBackgroundColor: Colors.transparent),
+        builder: (context, child) => GradientBackground(child: child!),
         title: 'Book Lending',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
+        //theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
         home: const SplashScreen(),
       ),
     );

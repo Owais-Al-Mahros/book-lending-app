@@ -3,31 +3,29 @@
 namespace App\Services;
 
 use App\Contracts\PaymentGateway;
+use App\Exceptions\PaymentFailedException;
+use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 
 class StripePaymentGateway implements PaymentGateway
 {
-    public function createIntent(int $amount, int $orderId): array
+    public function createIntent(int $amount, int $orderId): string
     {
-        $stripe = new StripeClient(config('services.stripe.secret'));
+        try {
+            $stripe = new StripeClient(config('services.stripe.secret'));
 
-        $intent = $stripe->paymentIntents->create([
-            'amount' => $amount,
-            'currency' => 'usd',
-            'metadata' => ['order_id' => $orderId],
-            'automatic_payment_methods' => ['enabled' => true],
-        ]);
+            $intent = $stripe->paymentIntents->create([
+                'amount' => $amount,
+                'currency' => 'usd',
+                'metadata' => ['order_id' => $orderId],
+                'automatic_payment_methods' => ['enabled' => true],
+            ]);
+        } catch (ApiErrorException $e) {
+            report($e);
 
-        // $intent will return from stripe => {
-        //     id , status => {requires_payment_method,succeeded or canceled} , client_secret=> رمز خاص بعملية الدفع الحالية
-        // }
+            throw new PaymentFailedException('Payment service is unavailable, please try again later.', 0, $e);
+        }
 
-        return [
-            'success' => true,
-            'message' => 'Payment intent created',
-            'data' => [
-                'client_secret' => $intent->client_secret,
-            ],
-        ];
+        return $intent->client_secret;
     }
 }

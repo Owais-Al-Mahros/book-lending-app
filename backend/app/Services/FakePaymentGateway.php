@@ -6,15 +6,8 @@ use App\Contracts\PaymentGateway;
 
 class FakePaymentGateway implements PaymentGateway
 {
-    public function createIntent(int $amount, int $orderId): array
+    public function createIntent(int $amount, int $orderId): string
     {
-
-        return [
-            'success' => true,
-            'message' => 'Payment intent created',
-            'data' => [
-                'client_secret' => $orderId . $amount,
-            ],
-        ];
+        return "pi_fake_{$orderId}_secret_test";
     }
 }

@@ -112,10 +112,8 @@ class BookService
         }
     }
 
-    public function getBooks(
-        array $categoryIds = [],
-        int $perPage = 12
-    ): LengthAwarePaginator {
+    public function getBooks(array $categoryIds = [], int $perPage = 12): LengthAwarePaginator
+    {
         $query = Book::with('categories:id,name')
             ->latest()
             ->orderByDesc('id');

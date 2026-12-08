@@ -39,10 +39,8 @@ class BookController extends Controller
         ], 'Books retrieved successfully.');
     }
 
-    public function lookup(
-        LookupBookRequest $request,
-        OpenLibraryService $service
-    ): JsonResponse {
+    public function lookup(LookupBookRequest $request, OpenLibraryService $service): JsonResponse
+    {
         $isbn = $request->validated('isbn');
         try {
             $book = $service->lookupByIsbn($isbn);
@@ -66,10 +64,8 @@ class BookController extends Controller
         }
     }
 
-    public function store(
-        StoreBookRequest $request,
-        BookService $service
-    ): JsonResponse {
+    public function store(StoreBookRequest $request, BookService $service): JsonResponse
+    {
         try {
             $book = $service->create(
                 $request->validated(),

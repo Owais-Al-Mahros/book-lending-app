@@ -138,12 +138,16 @@ class OpenLibraryService
 
         $title = $book['title'] ?? null;
 
+        $numberOfPages = $book['number_of_pages'] ?? null;
+        $numberOfPages = is_int($numberOfPages) && $numberOfPages > 0 ? $numberOfPages : null;
+
         $description = $this->fetchDescription($isbn);
 
         return [
             'isbn' => $isbn,
             'title' => is_string($title) ? $title : null,
             'author' => $author,
+            'number_of_pages' => $numberOfPages,
             'cover_url' => is_string($coverUrl) ? $coverUrl : null,
             'suggested_categories' => $this->matchCategories($subjects),
             'description' => $description,

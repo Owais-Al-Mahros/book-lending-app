@@ -59,29 +59,28 @@ class MyTextField extends StatelessWidget {
   }
 }
 
-class LineText extends StatelessWidget {
-  final String text;
-
-  const LineText({super.key, required this.text});
-
+class GradientBackground extends StatelessWidget {
+  final Widget child;
+  const GradientBackground({super.key,required this.child});
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(height: 1, width: 70, color: MyColors.color2),
-        SizedBox(width: 5),
-        Text(
-          text,
-          style: TextStyle(
-            color: MyColors.basicColor,
-            fontSize: 20,
-            fontWeight: FontWeight.w400,
-          ),
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentGeometry.topCenter,
+          end: AlignmentGeometry.bottomCenter,
+          colors: [
+            MyColors.color5,
+            MyColors.color3,
+            MyColors.color3,
+            MyColors.color1,
+          ],
+          stops: [0.0, 0.3, 0.75, 1.0],
         ),
-        SizedBox(width: 5),
-        Container(height: 1, width: 70, color: MyColors.color2),
-      ],
+      ),
+      child: child,
     );
   }
 }

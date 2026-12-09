@@ -5,7 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:mobile/features/auth/bloc/auth_event.dart';
 import 'package:mobile/features/auth/bloc/auth_state.dart';
-import 'package:mobile/features/pages/home_page/home_page.dart';
+import 'package:mobile/features/pages/home_page/nav_bar_page.dart';
+import 'package:mobile/features/pages/home_page/profile_tab_page.dart';
 import 'package:mobile/features/pages/login_page/login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -43,7 +44,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
     final state = _result;
     final Widget next = state is AuthSuccess
-        ? HomePage(user: state.user)
+        ? NavBarPage(user: state.user,)
         : const LoginScreen();
 
     Navigator.of(context).pushAndRemoveUntil(

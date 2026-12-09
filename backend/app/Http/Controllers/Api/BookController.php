@@ -16,6 +16,7 @@ use App\Support\ApiResponse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Throwable;
+use App\Models\Book;
 
 class BookController extends Controller
 {
@@ -25,8 +26,9 @@ class BookController extends Controller
 
         $perPage = $validated['per_page'] ?? 12;
         $categoryIds = $validated['category_ids'] ?? [];
+        $search = $validated['search'] ?? null;
 
-        $books = $service->getBooks($categoryIds, $perPage);
+        $books = $service->getBooks($categoryIds, $perPage, $search);
 
         $paginatedData = BookResource::collection($books)
             ->response()
@@ -57,11 +59,12 @@ class BookController extends Controller
                 $book,
                 'Book found successfully.'
             );
-        } catch (ConnectionException|ExternalServiceException $e) {
+        } catch (ConnectionException | ExternalServiceException $e) {
             report($e);
 
             return ApiResponse::error(
-                'External book service is unavailable. Please enter the details manually.', 503
+                'External book service is unavailable. Please enter the details manually.',
+                503
             );
         }
     }
@@ -104,6 +107,16 @@ class BookController extends Controller
             new BookResource($book),
             'Book created successfully.',
             201
+        );
+    }
+
+    public function show(Book $book): JsonResponse
+    {
+        $book->load('categories:id,name');
+
+        return ApiResponse::success(
+            new BookResource($book),
+            'Book retrieved successfully.'
         );
     }
 }

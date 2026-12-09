@@ -21,5 +21,14 @@ class UserSeeder extends Seeder
                 'password' => '12345678',     // كلمة تجريبية، تُشفَّر تلقائياً
             ]
         );
+        User::firstOrCreate(
+            ['phone' => '0922222222'],
+            [
+                'name' => 'owner',
+                'email' => 'owner@gmail.com',
+                'password' => '12345678',
+                'role' => 'owner',
+            ]
+        );
     }
 }

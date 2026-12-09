@@ -36,7 +36,7 @@ Route::middleware('auth:sanctum')->group(function () {
 // Public routes
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/books', [BookController::class, 'index']);
-
+Route::get('/books/{book}', [BookController::class, 'show']);
 // Owner routes
 Route::middleware(['auth:sanctum', 'role:owner'])->group(function () {
 

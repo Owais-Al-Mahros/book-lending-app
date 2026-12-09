@@ -28,7 +28,8 @@ class BookService
             if ($existingBook !== null) {
                 throw new DuplicateBookException($existingBook);
             }
-        }       $confirmDifferentEdition = (bool) ($data['confirm_different_edition'] ?? false);
+        }
+        $confirmDifferentEdition = (bool) ($data['confirm_different_edition'] ?? false);
 
         if (! $confirmDifferentEdition) {
             $query = Book::with('categories')
@@ -48,7 +49,7 @@ class BookService
 
         $categoryIds = $data['category_ids'];
 
-        unset($data['category_ids'],$data['confirm_different_edition']);
+        unset($data['category_ids'], $data['confirm_different_edition']);
 
         $coverPath = null;
         try {
@@ -104,7 +105,7 @@ class BookService
         try {
             if (! Storage::disk('public')->delete($coverPath)) {
                 report(new RuntimeException(
-                    'Failed to delete book cover: '.$coverPath
+                    'Failed to delete book cover: ' . $coverPath
                 ));
             }
         } catch (Throwable $e) {
@@ -114,7 +115,8 @@ class BookService
 
     public function getBooks(
         array $categoryIds = [],
-        int $perPage = 12
+        int $perPage = 12,
+        ?string $search = null
     ): LengthAwarePaginator {
         $query = Book::with('categories:id,name')
             ->latest()
@@ -123,6 +125,20 @@ class BookService
         foreach ($categoryIds as $categoryId) {
             $query->whereHas('categories', function ($q) use ($categoryId) {
                 $q->where('categories.id', $categoryId);
+            });
+        }
+
+        $search = trim((string) $search);
+
+        if ($search !== '') {
+            $term = '%' . $search . '%';
+
+            $query->where(function ($q) use ($term) {
+                $q->where('title', 'like', $term)
+                    ->orWhere('author', 'like', $term)
+                    ->orWhereHas('categories', function ($c) use ($term) {
+                        $c->where('name', 'like', $term);
+                    });
             });
         }
 

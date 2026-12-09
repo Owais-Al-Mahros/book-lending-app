@@ -4,6 +4,7 @@ import 'package:mobile/core/network/api_client.dart';
 import 'package:mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:mobile/features/auth/data/auth_repository.dart';
 import 'package:mobile/features/pages/login_page/splash_screen.dart';
+import 'features/pages/search_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +28,7 @@ class MyApp extends StatelessWidget {
         title: 'Book Lending',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
-        home: const SplashScreen(),
+        home: const Search(),
       ),
     );
   }

@@ -35,6 +35,7 @@ class BookSearchTest extends TestCase
             'author' => $author,
             'price' => 10,
             'total_quantity' => 3,
+            'number_of_pages' => 200,
             'available_quantity' => 3,
             'description' => 'Test description',
         ]);

@@ -39,6 +39,7 @@ class BookStoreTest extends TestCase
             'author' => 'J. R. R. Tolkien',
             'price' => 12.5,
             'total_quantity' => 4,
+            'number_of_pages' => 200,
             'description' => 'A hobbit goes on an unexpected journey.',
             'category_ids' => [$this->categoryId],
         ], $overrides);
@@ -82,7 +83,7 @@ class BookStoreTest extends TestCase
         $this->postJson('/api/books', [])
             ->assertStatus(422)
             ->assertJsonStructure([
-                'data' => ['errors' => ['title', 'author', 'price', 'total_quantity', 'description', 'category_ids']],
+                'data' => ['errors' => ['title', 'author', 'price','number_of_pages', 'total_quantity', 'description', 'category_ids']],
             ]);
     }
 

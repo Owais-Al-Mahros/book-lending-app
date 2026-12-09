@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use App\Mail\ResetCodeMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Carbon;
+use App\Exceptions\InvalidCredentialsException;
+use App\Exceptions\InvalidResetCodeException;
 
 class AuthService
 {
@@ -19,57 +21,34 @@ class AuthService
         //
     }
 
-    public function register(array $data)
+    public function register(array $data): array
     {
         $user = User::create($data);
-        $token = $user->createToken('mobile')->plainTextToken;
 
         return [
-            'success' => true,
-            'message' => "Welcome to book lending app {$user->name}",
-            'data' => [
-                'user' => $user,
-                'token' => $token,
-            ],
+            'user' => $user,
+            'token' => $user->createToken('mobile')->plainTextToken,
         ];
     }
 
-    public function login(array $data)
+    public function login(array $data): array
     {
-        $column =  str_contains($data['login'], '@') ? "email" : "phone";
+        $column = str_contains($data['login'], '@') ? 'email' : 'phone';
         $user = User::where($column, $data['login'])->first();
 
-        if (!$user) {
-            return [
-                'success' => false,
-                'message' => "please create an account first then you can log in",
-                'data' => [],
-
-            ];
+        if (! $user) {
+            throw new InvalidCredentialsException('please create an account first then you can log in');
         }
-        $plainPassword = $data['password'];
-        $canPass = Hash::check($plainPassword, $user->password);
 
-        if ($canPass) {
-            $name = $user['name'];
-            $token = $user->createToken('mobile')->plainTextToken;
-            return [
-                'success' => true,
-                'message' => "welcome back $name",
-                'data' => [
-                    'user' => $user,
-                    'token' => $token
-                ],
-            ];
-        } else {
-            return [
-                'success' => false,
-                'message' => "please check your phone number or password",
-                'data' => [],
-            ];
+        if (! Hash::check($data['password'], $user->password)) {
+            throw new InvalidCredentialsException('please check your phone number or password');
         }
+
+        return [
+            'user' => $user,
+            'token' => $user->createToken('mobile')->plainTextToken,
+        ];
     }
-
     public function sendResetCode(string $email): void
     {
         $code = random_int(100000, 999999);
@@ -83,29 +62,21 @@ class AuthService
     }
 
 
-    public function resetPassword(array $data): array
+    public function resetPassword(array $data): void
     {
         $record = DB::table('password_reset_tokens')->where('email', $data['email'])->first();
 
-        if (
-            $record
-            && !Carbon::parse($record->created_at)->addMinutes(10)->isPast()
-            && Hash::check($data['code'], $record->token)
-        ) {
-            $user = User::where('email', $data['email'])->first();
-            $user->update(['password' => $data['password']]); // instaed of saving
-            DB::table('password_reset_tokens')->where('email', $data['email'])->delete();
-            return [
-                'success' => true,
-                'message' => 'Password reset successfully',
-                'data' => [],
-            ];
+        $isValid = $record
+            && ! Carbon::parse($record->created_at)->addMinutes(10)->isPast()
+            && Hash::check($data['code'], $record->token);
+
+        if (! $isValid) {
+            throw new InvalidResetCodeException('Invalid or expired code');
         }
 
-        return [
-            'success' => false,
-            'message' => 'Invalid or expired code',
-            'data' => [],
-        ];
+        $user = User::where('email', $data['email'])->first();
+        $user->update(['password' => $data['password']]);
+
+        DB::table('password_reset_tokens')->where('email', $data['email'])->delete();
     }
 }

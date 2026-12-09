@@ -2,18 +2,21 @@
 
 namespace App\Providers;
 
+use App\Contracts\PaymentGateway;
+use App\Services\FakePaymentGateway;
+use App\Services\StripePaymentGateway;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        //
+        $this->app->bind(PaymentGateway::class, function () {
+            return config('services.payment.driver') === 'stripe'
+                ? new StripePaymentGateway()
+                : new FakePaymentGateway();
+        });
     }
-
     /**
      * Bootstrap any application services.
      */

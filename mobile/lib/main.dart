@@ -31,7 +31,7 @@ class MyApp extends StatelessWidget {
         title: 'Book Lending',
         debugShowCheckedModeBanner: false,
         //theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
-        home: const SplashScreen(),
+      home: const SplashScreen(),
       ),
     );
   }

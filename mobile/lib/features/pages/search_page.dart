@@ -1,23 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/features/pages/colors.dart';
+import 'package:mobile/features/pages/home_page/book_service.dart';
+import 'package:mobile/models/book.dart';
 
-class BookItem {
+class SearchBookItem {
   final String title;
   final String author;
   final String category;
   final int stock;
   final String priceText;
-  final IconData icon;
+  final String? imageUrl;
+  final IconData fallbackIcon;
   final Color badgeColor;
 
-  BookItem({
+  SearchBookItem({
     required this.title,
     required this.author,
     required this.category,
     required this.stock,
     required this.priceText,
-    required this.icon,
+    this.imageUrl,
+    required this.fallbackIcon,
     required this.badgeColor,
   });
+
+  factory SearchBookItem.fromBookModel(BookModel model, int index) {
+    final badgeColors = [
+      MyColors.color1,
+      MyColors.color4,
+      MyColors.basicColor,
+    ];
+
+    final icons = [
+      Icons.menu_book_rounded,
+      Icons.auto_stories_outlined,
+      Icons.account_balance,
+      Icons.science_outlined,
+      Icons.code_rounded,
+    ];
+
+    return SearchBookItem(
+      title: model.bookName.isNotEmpty ? model.bookName : 'Untitled Book',
+      author: model.bookAuther.isNotEmpty ? model.bookAuther : 'Unknown Author',
+      category: model.category.isNotEmpty ? model.category : 'General',
+      stock: 3,
+      priceText: '${_formatPrice(model.price)}\nSYP',
+      imageUrl: model.bookImage,
+      fallbackIcon: icons[index % icons.length],
+      badgeColor: badgeColors[index % badgeColors.length],
+    );
+  }
+
+  static String _formatPrice(int price) {
+    final str = price.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < str.length; i++) {
+      final reverseIndex = str.length - i;
+      buffer.write(str[i]);
+      if (reverseIndex > 1 && reverseIndex % 3 == 1) {
+        buffer.write(',');
+      }
+    }
+    return buffer.toString();
+  }
 }
 
 class Search extends StatefulWidget {
@@ -30,93 +75,74 @@ class Search extends StatefulWidget {
 class _SearchState extends State<Search> {
   final TextEditingController _searchController = TextEditingController();
 
-  final List<String> _categories = [
-    'All',
-    'Novels',
-    'Literature',
-    'History',
-    'Science',
-    'Philosophy',
-    'Biography',
-    'Psychology',
-    'Technology',
-  ];
-
+  List<String> _categories = ['All'];
   String _selectedCategory = 'All';
+  List<SearchBookItem> _allBooks = [];
+  bool _isLoading = true;
+  bool _hasError = false;
 
-  final List<BookItem> _allBooks = [
-    BookItem(
-      title: 'The Granada Trilogy',
-      author: 'Radwa Ashour',
-      category: 'Novels',
-      stock: 4,
-      priceText: '15,0\nSYP',
-      icon: Icons.account_balance,
-      badgeColor: const Color(0xFFEBD7D5),
-    ),
-    BookItem(
-      title: "Sophie's World",
-      author: 'Jostein Gaarder',
-      category: 'Novels',
-      stock: 2,
-      priceText: '18,0\nSYP',
-      icon: Icons.track_changes,
-      badgeColor: const Color(0xFFD4E7EA),
-    ),
-    BookItem(
-      title: 'The Days',
-      author: 'Taha Hussein',
-      category: 'Novels',
-      stock: 6,
-      priceText: '9,0\nSYP',
-      icon: Icons.wb_sunny_outlined,
-      badgeColor: const Color(0xFF4F5456),
-    ),
-    BookItem(
-      title: 'The Muqaddimah',
-      author: 'Ibn Khaldun',
-      category: 'History',
-      stock: 3,
-      priceText: '22,0\nSYP',
-      icon: Icons.castle_outlined,
-      badgeColor: const Color(0xFFEBD7D5),
-    ),
-    BookItem(
-      title: 'Arabic Poetry Notes',
-      author: 'Adunis',
-      category: 'Literature',
-      stock: 5,
-      priceText: '12,0\nSYP',
-      icon: Icons.menu_book,
-      badgeColor: const Color(0xFFD4E7EA),
-    ),
-    BookItem(
-      title: 'A Brief History of Time',
-      author: 'Stephen Hawking',
-      category: 'Science',
-      stock: 7,
-      priceText: '20,0\nSYP',
-      icon: Icons.science_outlined,
-      badgeColor: const Color(0xFFD4E7EA),
-    ),
-    // كتاب إضافي بمخزون 0 لاختبار حالة Out of stock وزر Borrow المعطّل
-    BookItem(
-      title: 'Clean Code',
-      author: 'Robert C. Martin',
-      category: 'Technology',
-      stock: 0,
-      priceText: '19,0\nSYP',
-      icon: Icons.code_rounded,
-      badgeColor: const Color(0xFFEBD7D5),
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadBooks();
+  }
 
-  List<BookItem> get _filteredBooks {
+  Future<void> _loadBooks() async {
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
+
+    try {
+      final apiBooks = await getAllBooks();
+
+      if (!mounted) return;
+
+      if (apiBooks != null) {
+        final mappedBooks = <SearchBookItem>[
+          for (int i = 0; i < apiBooks.length; i++)
+            SearchBookItem.fromBookModel(apiBooks[i], i),
+        ];
+
+        final dynamicCategories = <String>{'All'};
+        for (final book in mappedBooks) {
+          if (book.category.trim().isNotEmpty) {
+            dynamicCategories.add(book.category.trim());
+          }
+        }
+
+        setState(() {
+          _allBooks = mappedBooks;
+          _categories = dynamicCategories.toList();
+          if (!_categories.contains(_selectedCategory)) {
+            _selectedCategory = 'All';
+          }
+          _hasError = false;
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _allBooks = [];
+          _hasError = true;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _allBooks = [];
+        _hasError = true;
+        _isLoading = false;
+      });
+    }
+  }
+
+  List<SearchBookItem> get _filteredBooks {
     final query = _searchController.text.trim().toLowerCase();
 
     return _allBooks.where((book) {
-      final matchesCategory =
-          _selectedCategory == 'All' || book.category == _selectedCategory;
+      final matchesCategory = _selectedCategory == 'All' ||
+          book.category.toLowerCase() == _selectedCategory.toLowerCase();
 
       final matchesQuery = query.isEmpty ||
           book.title.toLowerCase().contains(query) ||
@@ -158,9 +184,9 @@ class _SearchState extends State<Search> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFFCDE5E8),
-              Color(0xFFF6F7F8),
-              Color(0xFFF7E7EA),
+              MyColors.color4,
+              MyColors.color3,
+              MyColors.color1,
             ],
           ),
         ),
@@ -170,7 +196,7 @@ class _SearchState extends State<Search> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. صف العنوان وزر الرجوع
+                
                 Row(
                   children: [
                     MouseRegion(
@@ -206,22 +232,22 @@ class _SearchState extends State<Search> {
 
                 const SizedBox(height: 18),
 
-                // 2. حقل البحث مع زر مسح (X) يظهر فقط عند وجود نص
+              
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFD6DCE0)),
+                    border: Border.all(color: MyColors.color4),
                   ),
                   child: TextField(
                     controller: _searchController,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       hintText: 'Search books, authors...',
-                      hintStyle: const TextStyle(color: Color(0xFF8B929A)),
+                      hintStyle: const TextStyle(color: MyColors.hintColor),
                       prefixIcon: const Icon(
                         Icons.search,
-                        color: Color(0xFF5D646C),
+                        color: MyColors.basicColor,
                       ),
                       suffixIcon: hasSearchText
                           ? IconButton(
@@ -229,7 +255,7 @@ class _SearchState extends State<Search> {
                               icon: const Icon(
                                 Icons.close,
                                 size: 20,
-                                color: Color(0xFF5D646C),
+                                color: MyColors.basicColor,
                               ),
                               onPressed: () {
                                 _searchController.clear();
@@ -245,7 +271,7 @@ class _SearchState extends State<Search> {
 
                 const SizedBox(height: 16),
 
-                // 3. شريط الفئات بالتمرير الأفقي باللمس/السحب بدون أزرار
+               
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
@@ -269,7 +295,7 @@ class _SearchState extends State<Search> {
                               ),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? const Color(0xFF5F6568)
+                                    ? MyColors.basicColor
                                     : Colors.white,
                                 borderRadius: BorderRadius.circular(24),
                               ),
@@ -293,7 +319,7 @@ class _SearchState extends State<Search> {
 
                 const SizedBox(height: 16),
 
-                // 4. عدد الكتب في الفئة المختارة
+              
                 Text(
                   _selectedCategory == 'All'
                       ? '${books.length} books available'
@@ -307,24 +333,40 @@ class _SearchState extends State<Search> {
 
                 const SizedBox(height: 12),
 
-                // 5. قائمة الكتب
+                // قائمة الكتب أو رسالة الخطأ الحقيقية عند فشل الاتصال
                 Expanded(
-                  child: books.isEmpty
+                  child: _isLoading
                       ? const Center(
-                          child: Text(
-                            'No matching books found',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Color(0xFF5D646C),
-                            ),
+                          child: CircularProgressIndicator(
+                            color: MyColors.basicColor,
                           ),
                         )
-                      : ListView.builder(
-                          itemCount: books.length,
-                          itemBuilder: (context, index) {
-                            return _BookResultCard(book: books[index]);
-                          },
-                        ),
+                      : _hasError
+                          ? const Center(
+                              child: Text(
+                                'Couldn\'t load books. Please check your connection.',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: MyColors.hintColor,
+                                ),
+                              ),
+                            )
+                          : books.isEmpty
+                              ? const Center(
+                                  child: Text(
+                                    'No matching books found',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: MyColors.hintColor,
+                                    ),
+                                  ),
+                                )
+                              : ListView.builder(
+                                  itemCount: books.length,
+                                  itemBuilder: (context, index) {
+                                    return _BookResultCard(book: books[index]);
+                                  },
+                                ),
                 ),
               ],
             ),
@@ -336,7 +378,7 @@ class _SearchState extends State<Search> {
 }
 
 class _BookResultCard extends StatelessWidget {
-  final BookItem book;
+  final SearchBookItem book;
 
   const _BookResultCard({required this.book});
 
@@ -344,6 +386,10 @@ class _BookResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDarkBadge = book.badgeColor.computeLuminance() < 0.25;
     final isAvailable = book.stock > 0;
+    final hasValidImage = book.imageUrl != null &&
+        book.imageUrl!.trim().isNotEmpty &&
+        (book.imageUrl!.startsWith('http://') ||
+            book.imageUrl!.startsWith('https://'));
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -365,15 +411,27 @@ class _BookResultCard extends StatelessWidget {
           Container(
             width: 68,
             height: 82,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: book.badgeColor,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(
-              book.icon,
-              size: 32,
-              color: isDarkBadge ? Colors.white : const Color(0xFF3F454B),
-            ),
+            child: hasValidImage
+                ? Image.network(
+                    book.imageUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Icon(
+                      book.fallbackIcon,
+                      size: 32,
+                      color:
+                          isDarkBadge ? Colors.white : const Color(0xFF3F454B),
+                    ),
+                  )
+                : Icon(
+                    book.fallbackIcon,
+                    size: 32,
+                    color: isDarkBadge ? Colors.white : const Color(0xFF3F454B),
+                  ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -393,7 +451,7 @@ class _BookResultCard extends StatelessWidget {
                   book.author,
                   style: const TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF6B727A),
+                    color: MyColors.hintColor,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -407,8 +465,8 @@ class _BookResultCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: isAvailable
-                            ? const Color(0xFFF6D9DC)
-                            : const Color(0xFFECE4E6),
+                            ? MyColors.color1.withValues(alpha: 0.35)
+                            : MyColors.color4,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -420,7 +478,7 @@ class _BookResultCard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: isAvailable
                               ? const Color(0xFF2A2D32)
-                              : const Color(0xFF7A686D),
+                              : MyColors.hintColor,
                           height: 1.2,
                         ),
                       ),
@@ -453,10 +511,10 @@ class _BookResultCard extends StatelessWidget {
                   }
                 : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF5F6568),
+              backgroundColor: MyColors.basicColor,
               foregroundColor: Colors.white,
-              disabledBackgroundColor: const Color(0xFFE3E6E8),
-              disabledForegroundColor: const Color(0xFF98A0A8),
+              disabledBackgroundColor: MyColors.color4,
+              disabledForegroundColor: MyColors.hintColor,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               shape: RoundedRectangleBorder(

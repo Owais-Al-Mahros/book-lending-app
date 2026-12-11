@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mobile/features/books/bloc/book_bloc.dart';
+import 'package:mobile/features/books/bloc/book_event.dart';
+import 'package:mobile/features/books/bloc/book_state.dart';
 import 'package:mobile/features/pages/colors.dart';
 import 'package:mobile/features/pages/home_page/book_details_page.dart';
-import 'package:mobile/features/pages/home_page/book_service.dart';
 import 'package:mobile/models/book.dart';
+import 'package:mobile/models/category.dart';
 import 'package:mobile/models/user.dart';
 
 class HomeTabPage extends StatefulWidget {
@@ -16,9 +20,15 @@ class HomeTabPage extends StatefulWidget {
 
 class _HomeTabPageState extends State<HomeTabPage> {
   int selectedCategories = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<BooksBloc>().add(const BooksFetchRequested());
+  }
+
   @override
   Widget build(BuildContext context) {
-    final categories = ['All', 'Novels', 'Science', 'History', 'Self-help'];
     return ListView(
       children: [
         SizedBox(height: 5),
@@ -49,43 +59,58 @@ class _HomeTabPageState extends State<HomeTabPage> {
           ),
         ),
         SizedBox(height: 3),
-        SizedBox(
-          height: 30,
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            scrollDirection: Axis.horizontal,
-            itemCount: categories.length,
-            itemBuilder: (context, index) {
-              final bool isSelected = selectedCategories == index;
-              return InkWell(
-                onTap: () {
-                  setState(() {
-                    selectedCategories = index;
-                  });
-                },
-                child: Container(
-                  margin: EdgeInsets.only(right: 15),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  decoration: BoxDecoration(
-                    color: isSelected ? MyColors.basicColor : MyColors.color3,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Center(
-                    child: Text(
-                      categories[index],
-                      style: TextStyle(
+        BlocBuilder<BooksBloc, BooksState>(
+          builder: (context, state) {
+            final List<CategoryModel> fetched = state is BooksSuccess
+                ? state.categories
+                : [];
+            final categories = ['All', ...fetched.map((c) => c.name)];
+            return SizedBox(
+              height: 30,
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                scrollDirection: Axis.horizontal,
+                itemCount: categories.length,
+                itemBuilder: (context, index) {
+                  final bool isSelected = selectedCategories == index;
+                  return InkWell(
+                    onTap: () {
+                      setState(() {
+                        selectedCategories = index;
+                      });
+                      context.read<BooksBloc>().add(
+                        BooksCategorySelected(
+                          index == 0 ? null : fetched[index - 1],
+                        ),
+                      );
+                    },
+                    child: Container(
+                      margin: EdgeInsets.only(right: 15),
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      decoration: BoxDecoration(
                         color: isSelected
-                            ? MyColors.color3
-                            : MyColors.basicColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                            ? MyColors.basicColor
+                            : MyColors.color3,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Center(
+                        child: Text(
+                          categories[index],
+                          style: TextStyle(
+                            color: isSelected
+                                ? MyColors.color3
+                                : MyColors.basicColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            },
-          ),
+                  );
+                },
+              ),
+            );
+          },
         ),
         SizedBox(height: 3),
         Padding(
@@ -100,11 +125,25 @@ class _HomeTabPageState extends State<HomeTabPage> {
           ),
         ),
         SizedBox(height: 3),
-        FutureBuilder(
-          future: getAllBooks(),
-          builder: (context, snapshot) {
-            if (snapshot.hasData) {
-              List<BookModel> books = snapshot.data!;
+        BlocBuilder<BooksBloc, BooksState>(
+          builder: (context, state) {
+            if (state is BooksSuccess) {
+              final List<BookModel> books = state.books;
+              if (books.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 100),
+                    child: Text(
+                      'No books in this category',
+                      style: TextStyle(
+                        color: MyColors.basicColor,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                );
+              }
               return GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -135,15 +174,30 @@ class _HomeTabPageState extends State<HomeTabPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
-                              child: Image.network(
-                                book.bookImage,
-                                fit: BoxFit.cover,
-                                width: double.infinity,
-                              ),
+                              child:
+                                  (book.coverUrl != null &&
+                                      book.coverUrl!.trim().isNotEmpty)
+                                  ? Image.network(
+                                      book.coverUrl!,
+                                      fit: BoxFit.cover,
+                                      errorBuilder:
+                                          (context, error, stackTrace) => Icon(
+                                            Icons.menu_book_rounded,
+                                            size: 64,
+                                            color: MyColors.hintColor,
+                                          ),
+                                    )
+                                  : Center(
+                                      child: Icon(
+                                        Icons.menu_book_rounded,
+                                        size: 64,
+                                        color: MyColors.hintColor,
+                                      ),
+                                    ),
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              book.bookName,
+                              book.title,
                               maxLines: 2,
                               style: const TextStyle(
                                 fontSize: 16,
@@ -151,7 +205,7 @@ class _HomeTabPageState extends State<HomeTabPage> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(book.bookAuther),
+                            Text(book.author),
                           ],
                         ),
                       ),
@@ -159,10 +213,35 @@ class _HomeTabPageState extends State<HomeTabPage> {
                   );
                 },
               );
-            } else if (snapshot.connectionState == ConnectionState.waiting) {
+            } else if (state is BooksFailure) {
               return Center(
                 child: Padding(
-                  padding: EdgeInsetsGeometry.symmetric(vertical: 160),
+                  padding: const EdgeInsets.symmetric(vertical: 160),
+                  child: Column(
+                    children: [
+                      Text(
+                        state.message,
+                        style: TextStyle(
+                          color: MyColors.basicColor,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => context.read<BooksBloc>().add(
+                          BooksFetchRequested(),
+                        ),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            } else {
+              // BooksInitial / BooksLoading
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 160),
                   child: SizedBox(
                     height: 30,
                     width: 30,
@@ -172,14 +251,6 @@ class _HomeTabPageState extends State<HomeTabPage> {
                   ),
                 ),
               );
-            } else {
-              return Center(
-                child: Padding(
-                  padding: EdgeInsetsGeometry.symmetric(vertical: 160),
-                  child: Text("Error, faild to fecth data ...",style: TextStyle(color: MyColors.basicColor,fontSize: 20,fontWeight: FontWeight.bold),),
-                  ),
-                );
-              
             }
           },
         ),

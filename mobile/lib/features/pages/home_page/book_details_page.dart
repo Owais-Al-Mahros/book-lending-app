@@ -20,7 +20,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
-    final available = book.count > 0;
+    final available = book.availableQuantity > 0;
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -78,40 +78,57 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                       ),
                     ],
                   ),
-                  child: Image.network(
-                    book.bookImage,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.menu_book_rounded,
-                      size: 64,
-                      color: MyColors.hintColor,
-                    ),
-                  ),
+                  child:
+                      (book.coverUrl != null &&
+                          book.coverUrl!.trim().isNotEmpty)
+                      ? Image.network(
+                          book.coverUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Icon(
+                            Icons.menu_book_rounded,
+                            size: 64,
+                            color: MyColors.hintColor,
+                          ),
+                        )
+                      : Center(
+                          child: Icon(
+                            Icons.menu_book_rounded,
+                            size: 64,
+                            color: MyColors.hintColor,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 24),
 
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: MyColors.color4,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  book.category,
-                  style: const TextStyle(
-                    color: MyColors.basicColor,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: book.categories.map((c) {
+                  final String name = c is Map ? '${c['name']}' : '$c';
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: MyColors.color4,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      name,
+                      style: const TextStyle(
+                        color: MyColors.basicColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  );
+                }).toList(),
               ),
               const SizedBox(height: 12),
               Text(
-                book.bookName,
+                book.title,
                 style: const TextStyle(
                   color: MyColors.basicColor,
                   fontSize: 26,
@@ -121,7 +138,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                'by ${book.bookAuther}',
+                'by ${book.author}',
                 style: const TextStyle(color: MyColors.hintColor, fontSize: 15),
               ),
               const SizedBox(height: 20),
@@ -176,7 +193,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '${book.pages}',
+                            '${book.numberOfPages}',
                             style: const TextStyle(
                               color: MyColors.basicColor,
                               fontSize: 16,
@@ -208,7 +225,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '3/${book.count}',
+                            '${book.availableQuantity}/${book.totalQuantity}',
                             style: const TextStyle(
                               color: MyColors.basicColor,
                               fontSize: 16,
@@ -268,6 +285,28 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                   ),
                 ),
               ),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: MyColors.color1,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    "\$${book.price}",
+                    style: const TextStyle(
+                      color: MyColors.basicColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: 28),
 
               // ---------- زر الاستعارة ----------
@@ -280,7 +319,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                'Borrow request sent: ${book.bookName}',
+                                'Borrow request sent: ${book.title}',
                               ),
                             ),
                           );

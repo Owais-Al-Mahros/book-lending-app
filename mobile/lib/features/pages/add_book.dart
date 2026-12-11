@@ -511,10 +511,19 @@ class _AddBookPageState extends State<AddBookPage> {
                           controller: _pagesController,
                           keyboardType: TextInputType.number,
                           decoration: _buildInputDecoration(
-                            label: 'Pages (Optional)',
+                            label: 'Pages',
                             hint: 'e.g. 250',
                             prefixIcon: Icons.auto_stories_outlined,
                           ),
+                          validator: (value) {
+                            final String text = value?.trim() ?? '';
+                            if (text.isEmpty) return 'Required';
+                            final int? parsed = int.tryParse(text);
+                            if (parsed == null || parsed <= 0) {
+                              return 'Invalid';
+                            }
+                            return null;
+                          },
                         ),
                       ),
                     ],

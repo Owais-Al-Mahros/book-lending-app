@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Book;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class OrderService
+{
+    private const MAX_ACTIVE_BOOKS = 5;
+
+    public function getOrders(User $user, int $perPage = 12): LengthAwarePaginator
+    {
+        $query = Order::query();
+
+        if ($user->role === 'borrower') {
+            $query->where('user_id', $user->id);
+        } elseif ($user->role === 'owner') {
+            $query->where('payment_status', PaymentStatus::Paid);
+        } else {
+            throw new AuthorizationException('Access denied.');
+        }
+
+        return $query->with('orderItems.book')->latest()->paginate($perPage)->withQueryString();
+    }
+
+    public function getOrder(Order $order): Order
+    {
+        return $order->load('orderItems.book');
+    }
+
+    public function createOrder(User $user, array $data): Order
+    {
+        $items = array_map(function ($item) {
+            $item['book_id'] = (int) $item['book_id'];
+            $item['quantity'] = (int) $item['quantity'];
+
+            return $item;
+        }, $data['items']);
+
+        if ($this->hasDuplicateItems($items)) {
+            throw ValidationException::withMessages([
+                'items' => ['Duplicate book and return date combinations are not allowed.'],
+            ]);
+        }
+
+        $quantities = $this->aggregateQuantities($items);
+
+        $requestedQuantity = array_sum($quantities);
+
+        return DB::transaction(function () use (
+            $user,
+            $items,
+            $quantities,
+            $requestedQuantity,
+            $data
+        ) {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            $books = Book::query()->whereIn('id', array_keys($quantities))
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+            if ($this->hasOverdueBooks($user)) {
+                throw ValidationException::withMessages([
+                    'items' => ['You must return your overdue books before placing a new order.'],
+                ]);
+            }
+
+            $activeQuantity = $this->getActiveBorrowedQuantity($user);
+
+            if ($activeQuantity + $requestedQuantity > self::MAX_ACTIVE_BOOKS) {
+                throw ValidationException::withMessages([
+                    'items' => ['You cannot borrow more than '.self::MAX_ACTIVE_BOOKS.' books at a time.',
+                    ],    ]);
+            }
+
+            if ($books->count() !== count($quantities)) {
+                throw ValidationException::withMessages([
+                    'items' => ['One or more requested books are no longer available.'],
+                ]);
+            }
+
+            foreach ($quantities as $bookId => $quantity) {
+                $book = $books[$bookId];
+
+                $reservedQuantity = $this->getReservedQuantity($bookId);
+
+                $orderableQuantity = $book->available_quantity - $reservedQuantity;
+
+                if ($quantity > $orderableQuantity) {
+                    throw ValidationException::withMessages([
+                        'items' => [
+                            'Insufficient stock for book: '.$book->title,
+                        ],
+                    ]);
+                }
+            }
+            $itemPrices = [];
+
+            foreach ($items as $index => $item) {
+                $book = $books[$item['book_id']];
+
+                $price = $this->calculateItemPrice(
+                    $book,
+                    $item['return_date']
+                );
+
+                if (bccomp($price, (string) $item['expected_price'], 2) !== 0) {
+                    throw ValidationException::withMessages([
+                        "items.$index.expected_price" => [
+                            'The price has changed for book: '.$book->title,
+                        ],
+                    ]);
+                }
+
+                $itemPrices[$index] = $price;
+            }
+
+            $order = new Order;
+            $order->user_id = $user->id;
+            $order->status = OrderStatus::PendingPayment;
+            $order->payment_status = PaymentStatus::Unpaid;
+            $order->delivery_address = $data['delivery_address'];
+            $order->payment_expires_at = now()->addMinutes(15);
+
+            $order->save();
+
+            foreach ($items as $index => $item) {
+                $orderItem = new OrderItem;
+
+                $orderItem->book_id = $item['book_id'];
+                $orderItem->quantity = $item['quantity'];
+                $orderItem->price = $itemPrices[$index];
+                $orderItem->return_date = $item['return_date'];
+                $orderItem->returned_quantity = 0;
+
+                $order->orderItems()->save($orderItem);
+            }
+
+            return $order->load('orderItems.book');
+        }, 3);
+    }
+
+    private function hasOverdueBooks(User $user): bool
+    {
+        return $user->orders()->where('status', OrderStatus::Received)
+            ->whereHas('orderItems', function ($query) {
+                $query->where('return_date', '<', now()->toDateString())
+                    ->whereColumn('returned_quantity', '<', 'quantity');
+            })->exists();
+    }
+
+    private function getActiveBorrowedQuantity(User $user): int
+    {
+        return (int) OrderItem::query()
+            ->whereHas('order', function ($query) use ($user) {
+                $query->where('user_id', $user->id)
+                    ->whereIn('status', [
+                        OrderStatus::PendingPayment,
+                        OrderStatus::Preparing,
+                        OrderStatus::Sent,
+                        OrderStatus::Received,
+                    ]);
+            })
+            ->sum(DB::raw('quantity - returned_quantity'));
+    }
+
+    private function hasDuplicateItems(array $items): bool
+    {
+        $seen = [];
+        foreach ($items as $item) {
+            $key = $item['book_id'].'_'.$item['return_date'];
+            if (isset($seen[$key])) {
+                return true;
+            }
+            $seen[$key] = true;
+        }
+
+        return false;
+    }
+
+    private function aggregateQuantities(array $items): array
+    {
+        $quantities = [];
+        foreach ($items as $item) {
+            $bookId = $item['book_id'];
+            $quantity = $item['quantity'];
+            $quantities[$bookId] = ($quantities[$bookId] ?? 0) + $quantity;
+        }
+
+        return $quantities;
+    }
+
+    private function getReservedQuantity(int $bookId): int
+    {
+        return (int) OrderItem::query()
+            ->where('book_id', $bookId)
+            ->whereHas('order', function ($query) {
+                $query->whereIn('status', [
+                    OrderStatus::PendingPayment,
+                    OrderStatus::Preparing,
+                ]);
+            })
+            ->sum('quantity');
+    }
+
+    private function calculateItemPrice(Book $book, string $returnDate): string
+    {
+        return $book->price;
+    }
+}

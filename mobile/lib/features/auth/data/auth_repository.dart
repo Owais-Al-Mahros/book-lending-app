@@ -45,11 +45,11 @@ class AuthRepository {
       await _client.tokenStorage.saveToken(token);
 
       return AuthResponse(
-        user: User.fromJson(data['user'] as Map<String, dynamic>),
+        user: User.fromJSON(data['user'] as Map<String, dynamic>),
         token: token,
       );
     } on DioException catch (e) {
-      throw _mapError(e);
+      throw ApiException.fromDio(e);
     }
   }
 
@@ -62,34 +62,6 @@ class AuthRepository {
     await _client.tokenStorage.clearToken();
   }
 
-  //backend is slowly or not available
-  ApiException _mapError(DioException e) {
-    if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.receiveTimeout ||
-        e.type == DioExceptionType.sendTimeout) {
-      return const ApiException('The Connection timed Out; Please Try Again!');
-    }
-
-    //no connection (no internet / server off / wrong IP)
-    if (e.type == DioExceptionType.connectionError) {
-      return const ApiException('Unable To Connect To The Server!');
-    }
-
-    //error (like 401, 422)
-    final data = e.response?.data;
-    if (data is Map && data['message'] is String) {
-      return ApiException(
-        data['message'] as String,
-        statusCode: e.response?.statusCode,
-      );
-    }
-
-    return ApiException(
-      'An Unexpected Error Occurred!',
-      statusCode: e.response?.statusCode,
-    );
-  }
-
   Future<bool> hasToken() async {
     final token = await _client.tokenStorage.readToken();
     return token != null;
@@ -98,9 +70,9 @@ class AuthRepository {
   Future<User> getCurrentUser() async {
     try {
       final response = await _client.dio.get(ApiConstants.user);
-      return User.fromJson(response.data as Map<String, dynamic>);
+      return User.fromJSON(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
-      throw _mapError(e);
+      throw ApiException.fromDio(e);
     }
   }
 

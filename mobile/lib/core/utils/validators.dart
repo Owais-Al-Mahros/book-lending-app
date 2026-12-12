@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 class Validators {
   static String? validatePhone(String? value) {
     final text = value?.trim() ?? '';
@@ -28,6 +26,15 @@ class Validators {
   static String? validateConfirmPassword(String? value, String password) {
     if (value == null || value.isEmpty) return 'Confirm your password';
     if (value != password) return 'Passwords do not match';
+    return null;
+  }
+
+  static String? validateEmail(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Enter your email';
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
+      return 'Enter a valid email';
+    }
     return null;
   }
 }

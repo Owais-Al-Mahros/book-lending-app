@@ -13,7 +13,7 @@ class User extends Equatable {
     this.email,
   });
 
-  factory User.fromJson(Map<String, dynamic> json) {
+  factory User.fromJSON(Map<String, dynamic> json) {
     return User(
       id: json['id'] as int,
       name: json['name'] as String,

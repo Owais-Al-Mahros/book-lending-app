@@ -2,26 +2,32 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Contracts\PaymentGateway;
 use App\Exceptions\PaymentFailedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreatePaymentIntentRequest;
+use App\Models\Order;
+use App\Services\PaymentService;
 use App\Support\ApiResponse;
 
 class PaymentController extends Controller
 {
-    public function __construct(private PaymentGateway $paymentGateway) {}
+    public function __construct(private PaymentService $paymentService) {}
 
     public function createIntent(CreatePaymentIntentRequest $request)
     {
         $data = $request->validated();
 
+        $order = Order::findOrFail($data['orderId']);
+
         try {
-            $clientSecret = $this->paymentGateway->createIntent($data['amount'], $data['orderId']);
+            $clientSecret = $this->paymentService->createPaymentIntent(
+                $request->user(),
+                $order
+            );
         } catch (PaymentFailedException $e) {
             return ApiResponse::error($e->getMessage(), 502, []);
         }
 
-        return ApiResponse::success(['client_secret' => $clientSecret], 'Payment intent created', 201);
+        return ApiResponse::success(['client_secret' => $clientSecret], 'Payment intent ready', 200);
     }
 }

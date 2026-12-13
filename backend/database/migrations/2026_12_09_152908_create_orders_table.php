@@ -15,7 +15,8 @@ return new class extends Migration
             $table->string('payment_status')->default('unpaid');
             $table->text('delivery_address');
             $table->string('stripe_payment_intent_id')->nullable()->unique();
-            $table->timestamp('payment_expires_at')->index();
+            $table->uuid('payment_idempotency_key')->unique();
+            $table->dateTime('payment_expires_at')->index();
             $table->text('cancellation_reason')->nullable();
             $table->timestamps();
         });

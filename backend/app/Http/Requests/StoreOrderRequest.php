@@ -26,7 +26,7 @@ class StoreOrderRequest extends FormRequest
             ],
             'items.*.quantity' => 'required|integer|min:1|max:4294967295',
             'items.*.borrowing_days' => 'required|integer|min:1|max:14',
-            'items.*.expected_price' => 'required|numeric|decimal:0,2|min:0|max:99999999.99',
+            'items.*.expected_price' => 'required|numeric|decimal:0,2|min:0.50|max:99999999.99', // min changed from 0 to 0.50
         ];
     }
 }

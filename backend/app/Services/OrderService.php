@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class OrderService
@@ -105,6 +106,7 @@ class OrderService
                 }
             }
             $itemPrices = [];
+            $total = '0.00';
 
             foreach ($items as $index => $item) {
                 $book = $books[$item['book_id']];
@@ -131,13 +133,18 @@ class OrderService
                 }
 
                 $itemPrices[$index] = $price;
+
+                $subtotal = bcmul($price, (string) $item['quantity'], 2);
+                $total = bcadd($total, $subtotal, 2);
             }
 
+            $this->ensureTotalIsPayable($total);
             $order = new Order;
             $order->user_id = $user->id;
             $order->status = OrderStatus::PendingPayment;
             $order->payment_status = PaymentStatus::Unpaid;
             $order->delivery_address = $data['delivery_address'];
+            $order->payment_idempotency_key = (string) Str::uuid();
             $order->payment_expires_at = now()->addMinutes(15);
 
             $order->save();
@@ -156,6 +163,17 @@ class OrderService
 
             return $order->load('orderItems.book');
         }, 3);
+    }
+
+    public function calculateOrderTotal(Order $order): string
+    {
+        $total = '0.00';
+        foreach ($order->orderItems as $item) {
+            $subtotal = bcmul($item->price, (string) $item->quantity, 2);
+            $total = bcadd($total, $subtotal, 2);
+        }
+
+        return $total;
     }
 
     private function hasOverdueBooks(User $user): bool
@@ -224,5 +242,46 @@ class OrderService
     private function calculateItemPrice(Book $book, int $borrowingDays): string
     {
         return bcmul($book->price, (string) $borrowingDays, 2);
+    }
+
+    public function ensureTotalIsPayable(string $total): void
+    {
+        if (
+            bccomp($total, '0.50', 2) < 0 ||
+            bccomp($total, '999999.99', 2) > 0
+        ) {
+            throw ValidationException::withMessages([
+                'order' => ['The order total is outside the supported payment range.'],
+            ]);
+        }
+    }
+
+    public function markAsPaid(int $orderId, string $intentId, int $amountReceived, string $currency): void
+    {
+        $order = Order::query()->whereKey($orderId)->lockForUpdate()->firstOrFail();
+
+        if ($order->stripe_payment_intent_id !== $intentId) {
+            throw new \RuntimeException('Payment intent mismatch.');
+        }
+
+        $total = $this->calculateOrderTotal($order);
+        $expectedAmount = (int) bcmul($total, '100', 0);
+
+        if ($amountReceived !== $expectedAmount || $currency !== 'usd') {
+            throw new \RuntimeException('Payment amount or currency mismatch.');
+        }
+
+        if ($order->payment_status === PaymentStatus::Paid) {
+            return;
+        }
+
+        if ($order->status !== OrderStatus::PendingPayment ||
+            $order->payment_status !== PaymentStatus::Unpaid) {
+            throw new \RuntimeException('Invalid order state for payment.');
+        }
+
+        $order->payment_status = PaymentStatus::Paid;
+        $order->status = OrderStatus::Preparing;
+        $order->save();
     }
 }

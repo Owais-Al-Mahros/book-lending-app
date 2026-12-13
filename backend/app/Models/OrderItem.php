@@ -11,6 +11,7 @@ class OrderItem extends Model
     {
         return [
             'quantity' => 'integer',
+            'borrowing_days' => 'integer',
             'price' => 'decimal:2',
             'return_date' => 'date',
             'returned_quantity' => 'integer',

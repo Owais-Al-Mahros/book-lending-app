@@ -13,8 +13,9 @@ class OrderItemResource extends JsonResource
             'id' => $this->id,
             'book' => new BookResource($this->whenLoaded('book')),
             'quantity' => $this->quantity,
+            'borrowing_days' => $this->borrowing_days,
             'price' => $this->price,
-            'return_date' => $this->return_date->format('Y-m-d'),
+            'return_date' => $this->return_date?->format('Y-m-d'),
         ];
     }
 }

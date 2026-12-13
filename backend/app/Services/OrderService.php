@@ -42,13 +42,14 @@ class OrderService
         $items = array_map(function ($item) {
             $item['book_id'] = (int) $item['book_id'];
             $item['quantity'] = (int) $item['quantity'];
+            $item['borrowing_days'] = (int) $item['borrowing_days'];
 
             return $item;
         }, $data['items']);
 
         if ($this->hasDuplicateItems($items)) {
             throw ValidationException::withMessages([
-                'items' => ['Duplicate book and return date combinations are not allowed.'],
+                'items' => ['Duplicate book and borrowing days combinations are not allowed.'],
             ]);
         }
 
@@ -110,8 +111,16 @@ class OrderService
 
                 $price = $this->calculateItemPrice(
                     $book,
-                    $item['return_date']
+                    $item['borrowing_days']
                 );
+
+                if (bccomp($price, '99999999.99', 2) > 0) {
+                    throw ValidationException::withMessages([
+                        "items.$index.borrowing_days" => [
+                            'The calculated price exceeds the maximum allowed price for book: '.$book->title,
+                        ],
+                    ]);
+                }
 
                 if (bccomp($price, (string) $item['expected_price'], 2) !== 0) {
                     throw ValidationException::withMessages([
@@ -139,7 +148,7 @@ class OrderService
                 $orderItem->book_id = $item['book_id'];
                 $orderItem->quantity = $item['quantity'];
                 $orderItem->price = $itemPrices[$index];
-                $orderItem->return_date = $item['return_date'];
+                $orderItem->borrowing_days = $item['borrowing_days'];
                 $orderItem->returned_quantity = 0;
 
                 $order->orderItems()->save($orderItem);
@@ -177,7 +186,7 @@ class OrderService
     {
         $seen = [];
         foreach ($items as $item) {
-            $key = $item['book_id'].'_'.$item['return_date'];
+            $key = $item['book_id'].'_'.$item['borrowing_days'];
             if (isset($seen[$key])) {
                 return true;
             }
@@ -212,8 +221,8 @@ class OrderService
             ->sum('quantity');
     }
 
-    private function calculateItemPrice(Book $book, string $returnDate): string
+    private function calculateItemPrice(Book $book, int $borrowingDays): string
     {
-        return $book->price;
+        return bcmul($book->price, (string) $borrowingDays, 2);
     }
 }

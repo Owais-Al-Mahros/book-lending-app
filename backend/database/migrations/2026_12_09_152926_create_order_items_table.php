@@ -16,10 +16,11 @@ return new class extends Migration
             $table->foreignId('order_id')->constrained()->restrictOnDelete();
             $table->foreignId('book_id')->constrained()->restrictOnDelete();
             $table->unsignedInteger('quantity');
+            $table->unsignedInteger('borrowing_days');
             $table->decimal('price', 10, 2);
-            $table->date('return_date');
+            $table->date('return_date')->nullable();
             $table->unsignedInteger('returned_quantity')->default(0);
-            $table->unique(['order_id', 'book_id', 'return_date']);
+            $table->unique(['order_id', 'book_id', 'borrowing_days']);
             $table->timestamps();
         });
     }

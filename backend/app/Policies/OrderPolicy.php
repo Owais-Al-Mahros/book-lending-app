@@ -51,7 +51,11 @@ class OrderPolicy
 
     public function updateStatus(User $user, Order $order): bool
     {
-        return $user->role === 'owner'
-            && $order->payment_status === PaymentStatus::Paid;
+        return $user->role === 'owner' && $order->payment_status === PaymentStatus::Paid;
+    }
+
+    public function returnBooks(User $user, Order $order): bool
+    {
+        return $user->role === 'owner' && $order->payment_status === PaymentStatus::Paid;
     }
 }

@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IndexOrderRequest;
+use App\Http\Requests\ReturnOrderItemRequest;
 use App\Http\Requests\StoreOrderRequest;
 use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\OrderService;
-use App\Enums\OrderStatus;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -57,14 +58,25 @@ class OrderController extends Controller
         );
     }
 
-    public function updateStatus(UpdateOrderStatusRequest $request,Order $order,OrderService $service): JsonResponse {
-    $newStatus = OrderStatus::from($request->validated('status'));
+    public function updateStatus(UpdateOrderStatusRequest $request, Order $order, OrderService $service): JsonResponse
+    {
+        $newStatus = OrderStatus::from($request->validated('status'));
 
-    $order = $service->updateStatus($order, $newStatus);
+        $order = $service->updateStatus($order, $newStatus);
 
-    return ApiResponse::success(
-        new OrderResource($order),
-        'Order status updated successfully.'
-    );
-}
+        return ApiResponse::success(
+            new OrderResource($order),
+            'Order status updated successfully.'
+        );
+    }
+
+    public function returnBooks(ReturnOrderItemRequest $request, Order $order, int $item, OrderService $service): JsonResponse
+    {
+        $order = $service->returnBooks($order, $item, (int) $request->validated('quantity'));
+
+        return ApiResponse::success(
+            new OrderResource($order),
+            'Books returned successfully.'
+        );
+    }
 }

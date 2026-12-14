@@ -16,6 +16,8 @@ class OrderItemResource extends JsonResource
             'borrowing_days' => $this->borrowing_days,
             'price' => $this->price,
             'return_date' => $this->return_date?->format('Y-m-d'),
+            'returned_quantity' => $this->returned_quantity,
+            'remaining_quantity' => $this->quantity - $this->returned_quantity,
         ];
     }
 }

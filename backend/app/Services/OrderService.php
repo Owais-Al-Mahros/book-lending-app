@@ -344,4 +344,55 @@ class OrderService
             $item->save();
         }
     }
+
+    public function returnBooks(Order $order, int $itemId, int $quantity): Order
+    {
+        return DB::transaction(function () use (
+            $order, $itemId, $quantity
+        ) {
+            $order = Order::query()
+                ->whereKey($order->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($order->status !== OrderStatus::Received ||
+            $order->payment_status !== PaymentStatus::Paid) {
+                throw ValidationException::withMessages([
+                    'order' => ['This order is not eligible for return.'],
+                ]);
+            }
+
+            $item = $order->orderItems()
+                ->whereKey($itemId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $remainingQuantity = $item->quantity - $item->returned_quantity;
+
+            if ($quantity < 1 || $quantity > $remainingQuantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => ['Invalid return quantity.'],
+                ]);
+            }
+
+            $book = Book::withTrashed()
+                ->whereKey($item->book_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($book->available_quantity + $quantity > $book->total_quantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => ['Return would exceed total stock.'],
+                ]);
+            }
+
+            $item->returned_quantity += $quantity;
+            $item->save();
+
+            $book->available_quantity += $quantity;
+            $book->save();
+
+            return $order->load('orderItems.book');
+        }, 3);
+    }
 }

@@ -49,4 +49,45 @@ class StripePaymentGateway implements PaymentGateway
             );
         }
     }
+
+    public function getIntentDetails(string $intentId): array
+    {
+        try {
+            $stripe = new StripeClient(config('services.stripe.secret'));
+
+            $intent = $stripe->paymentIntents->retrieve($intentId);
+
+            return [
+                'id' => $intent->id,
+                'status' => $intent->status,
+                'amount_received' => $intent->amount_received,
+                'currency' => $intent->currency,
+            ];
+
+        } catch (ApiErrorException $e) {
+            report($e);
+
+            throw new PaymentFailedException('Unable to retrieve payment details.', 0, $e);
+        }
+    }
+
+    public function cancelIntent(string $intentId): array
+    {
+        try {
+            $stripe = new StripeClient(config('services.stripe.secret'));
+
+            $intent = $stripe->paymentIntents->cancel($intentId);
+
+            return [
+                'id' => $intent->id,
+                'status' => $intent->status,
+                'amount_received' => $intent->amount_received,
+                'currency' => $intent->currency,
+            ];
+
+        } catch (ApiErrorException $e) {
+            report($e);
+            throw new PaymentFailedException('Unable to cancel payment intent.', 0, $e);
+        }
+    }
 }

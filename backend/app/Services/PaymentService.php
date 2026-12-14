@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contracts\PaymentGateway;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Exceptions\PaymentFailedException;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,75 @@ class PaymentService
             $order->save();
 
             return $intent['client_secret'];
+        });
+    }
+
+    private function hasPaymentExpired(Order $order): bool
+    {
+        return $order->status === OrderStatus::PendingPayment
+            && $order->payment_status === PaymentStatus::Unpaid
+            && $order->payment_expires_at->lessThanOrEqualTo(now());
+    }
+
+    private function reconcileExpiredIntent(Order $order, array $intent): bool
+    {
+        if ($intent['id'] !== $order->stripe_payment_intent_id) {
+            throw new \RuntimeException('Payment intent mismatch.');
+        }
+
+        if ($intent['status'] === 'succeeded') {
+            $this->orderService->markAsPaid(
+                $order->id,
+                $intent['id'],
+                $intent['amount_received'],
+                $intent['currency']
+            );
+
+            return false;
+        }
+
+        return $intent['status'] === 'canceled';
+    }
+
+    private function canCancelExpiredIntent(Order $order): bool
+    {
+        $intentId = $order->stripe_payment_intent_id;
+
+        $intent = $this->paymentGateway->getIntentDetails($intentId);
+
+        if (in_array($intent['status'], ['succeeded', 'canceled'], true)) {
+            return $this->reconcileExpiredIntent($order, $intent);
+        }
+
+        try {
+            $intent = $this->paymentGateway->cancelIntent($intentId);
+
+        } catch (PaymentFailedException $e) {
+            $intent = $this->paymentGateway->getIntentDetails($intentId);
+        }
+
+        return $this->reconcileExpiredIntent($order, $intent);
+    }
+
+    public function expirePayment(Order $order): bool
+    {
+        return DB::transaction(function () use ($order) {
+
+            $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if (! $this->hasPaymentExpired($order)) {
+                return false;
+            }
+
+            if ($order->stripe_payment_intent_id !== null && ! $this->canCancelExpiredIntent($order)) {
+                return false;
+            }
+
+            $order->status = OrderStatus::Cancelled;
+            $order->cancellation_reason = 'Payment deadline expired.';
+            $order->save();
+
+            return true;
         });
     }
 }

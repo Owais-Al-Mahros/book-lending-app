@@ -15,4 +15,24 @@ class FakePaymentGateway implements PaymentGateway
     {
         return $intentId.'_secret_test';
     }
+
+    public function getIntentDetails(string $intentId): array
+    {
+        return [
+            'id' => $intentId,
+            'status' => 'requires_payment_method',
+            'amount_received' => 0,
+            'currency' => 'usd',
+        ];
+    }
+
+    public function cancelIntent(string $intentId): array
+    {
+        return [
+            'id' => $intentId,
+            'status' => 'canceled',
+            'amount_received' => 0,
+            'currency' => 'usd',
+        ];
+    }
 }

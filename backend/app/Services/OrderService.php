@@ -284,4 +284,64 @@ class OrderService
         $order->status = OrderStatus::Preparing;
         $order->save();
     }
+
+    public function updateStatus(Order $order, OrderStatus $newStatus): Order
+    {
+        return DB::transaction(function () use ($order, $newStatus) {
+            $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if ($order->payment_status !== PaymentStatus::Paid) {
+                throw ValidationException::withMessages([
+                    'status' => ['The order has not been paid.'],
+                ]);
+            }
+
+            if ($order->status === OrderStatus::Preparing && $newStatus === OrderStatus::Sent) {
+                $this->markAsSent($order);
+            } elseif ($order->status === OrderStatus::Sent && $newStatus === OrderStatus::Received) {
+                $this->markAsReceived($order);
+            } else {
+                throw ValidationException::withMessages(['status' => ['Invalid order status transition.']]);
+            }
+
+            $order->status = $newStatus;
+            $order->save();
+
+            return $order->load('orderItems.book');
+
+        }, 3);
+    }
+
+    private function markAsSent(Order $order): void
+    {
+        $quantities = $this->aggregateQuantities($order->orderItems()->get()->toArray());
+
+        $books = Book::withTrashed()
+            ->whereIn('id', array_keys($quantities))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        foreach ($quantities as $bookId => $quantity) {
+            $book = $books[$bookId];
+
+            if ($book->available_quantity < $quantity) {
+                throw ValidationException::withMessages(['status' => ['Insufficient stock for book: '.$book->title]]);
+            }
+
+            $book->available_quantity -= $quantity;
+            $book->save();
+        }
+    }
+
+    private function markAsReceived(Order $order): void
+    {
+        $receivedDate = today();
+
+        foreach ($order->orderItems as $item) {
+            $item->return_date = $receivedDate->copy()->addDays($item->borrowing_days);
+            $item->save();
+        }
+    }
 }

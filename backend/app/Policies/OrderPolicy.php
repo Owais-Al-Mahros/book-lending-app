@@ -48,4 +48,10 @@ class OrderPolicy
     {
         return $user->role === 'borrower' && $user->id === $order->user_id;
     }
+
+    public function updateStatus(User $user, Order $order): bool
+    {
+        return $user->role === 'owner'
+            && $order->payment_status === PaymentStatus::Paid;
+    }
 }

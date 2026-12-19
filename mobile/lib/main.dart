@@ -8,6 +8,7 @@ import 'package:mobile/features/books/data/book_repository.dart';
 import 'package:mobile/features/orders/data/order_repository.dart';
 import 'package:mobile/features/pages/login_page/my_widgets.dart';
 import 'package:mobile/features/pages/login_page/splash_screen.dart';
+import 'package:mobile/features/pages/profile_page/data/profile_edit_repository.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,8 +34,15 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RepositoryProvider<OrderRepository>(
-      create: (_) => const MockOrderRepository(),
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<OrderRepository>(
+          create: (_) => const MockOrderRepository(),
+        ),
+        RepositoryProvider<ProfileEditRepository>(
+          create: (_) => MockProfileEditRepository(),
+        ),
+      ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider(create: (_) => AuthBloc(authRepository)),

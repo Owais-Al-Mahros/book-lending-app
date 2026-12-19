@@ -7,9 +7,17 @@ import 'package:mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:mobile/features/auth/bloc/auth_event.dart';
 import 'package:mobile/features/auth/bloc/auth_state.dart';
 import 'package:mobile/features/pages/colors.dart';
+import 'package:mobile/features/pages/profile_page/data/profile_edit_repository.dart';
 import 'package:mobile/features/pages/profile_page/data/profile_repository.dart';
+import 'package:mobile/features/pages/profile_page/ui/change_email_card.dart';
 import 'package:mobile/features/pages/profile_page/ui/logout_button.dart';
-import 'package:mobile/features/pages/profile_page/ui/profile_text_field.dart';
+import 'package:mobile/features/pages/profile_page/ui/profile_field_edit.dart';
+import 'package:mobile/features/pages/profile_page/ui/send_code_card.dart';
+import 'package:mobile/models/user.dart';
+
+enum EditingField { none, name, email }
+
+enum EmailStep { idle, confirmSend, enterCode }
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -21,14 +29,39 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+  final _nameController = TextEditingController();
   final _repository = ProfileRepository(ApiClient());
+  final _nameFormKey = GlobalKey<FormState>();
+  final _codeController = TextEditingController();
+  final codeFormKey = GlobalKey<FormState>();
+  final _codeFormKey = GlobalKey<FormState>();
 
-  bool _isEditing = false; // false: ListTile , true: text field
-  bool _isLoading = false; // true while the request is running
+  EditingField _editing = EditingField.none;
+  bool _isLoading = false;
 
+  EmailStep _emailStep = EmailStep.idle;
+
+  void _startEdit(EditingField field, String currentValue) {
+    if (_isLoading) return;
+
+    if (field == EditingField.name) {
+      _nameController.text = currentValue;
+    } else {
+      _emailController.text = currentValue;
+    }
+    setState(() => _editing = field);
+  }
+
+  void _cancelEdit() => setState(() {
+    _editing = EditingField.none;
+    _emailStep = EmailStep.idle;
+    _codeController.clear();
+  });
   @override
   void dispose() {
     _emailController.dispose();
+    _nameController.dispose();
+    _codeController.dispose();
     super.dispose();
   }
 
@@ -36,21 +69,11 @@ class _ProfilePageState extends State<ProfilePage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  void _startEdit(String currentEmail) {
-    _emailController.text = currentEmail;
-    setState(() => _isEditing = true);
-  }
-
-  void _cancelEdit() {
-    setState(() => _isEditing = false);
-  }
-
   Future<void> _saveEmail(String currentEmail) async {
     if (!_formKey.currentState!.validate()) return;
     final newEmail = _emailController.text.trim();
-    // same email -> nothing to send
     if (newEmail == currentEmail) {
-      setState(() => _isEditing = false);
+      setState(() => _editing = EditingField.none);
       return;
     }
     setState(() => _isLoading = true);
@@ -59,7 +82,7 @@ class _ProfilePageState extends State<ProfilePage> {
       if (!mounted) return;
       // tell AuthBloc about the new user, so every page sees the new email
       context.read<AuthBloc>().add(AuthUserUpdate(user));
-      setState(() => _isEditing = false);
+      setState(() => _editing = EditingField.none);
       _showMessage('Email saved successfully');
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -71,7 +94,87 @@ class _ProfilePageState extends State<ProfilePage> {
     if (mounted) setState(() => _isLoading = false);
   }
 
-  // one row of the profile (like _myField in the old code)
+  Future<void> _saveName(User user) async {
+    if (!_nameFormKey.currentState!.validate()) return;
+
+    final newName = _nameController.text.trim();
+    if (newName == user.name) {
+      _cancelEdit();
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final updated = await context.read<ProfileEditRepository>().updateName(
+        user,
+        newName,
+      );
+      if (!mounted) return;
+
+      context.read<AuthBloc>().add(AuthUserUpdate(updated));
+      setState(() => _editing = EditingField.none);
+      _showMessage('Name saved successfully');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _showMessage(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('An Unexpected Error Occurred!');
+    }
+    if (mounted) setState(() => _isLoading = false);
+  }
+
+  Future<void> _sendCode(User user) async {
+    setState(() => _isLoading = true);
+    try {
+      await context.read<ProfileEditRepository>().requestEmailCode(user);
+      if (!mounted) return;
+      if (_emailStep != EmailStep.enterCode) _emailController.clear();
+      setState(() => _emailStep = EmailStep.enterCode);
+      _showMessage('Code sent to ${user.email}');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _showMessage(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('An Unexpected Error Occurred!');
+    }
+    if (mounted) setState(() => _isLoading = false);
+  }
+
+  Future<void> _changeEmail(User user) async {
+    print('code=[${_codeController.text}] email=[${_emailController.text}]');
+    if (!_codeFormKey.currentState!.validate()) return;
+
+    final code = _codeController.text.trim();
+    final newEmail = _emailController.text.trim();
+
+    if (newEmail == user.email) {
+      _showMessage('The new email must be different from the current one');
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final updated = await context.read<ProfileEditRepository>().changeEmail(
+        user,
+        code,
+        newEmail,
+      );
+      if (!mounted) return;
+      context.read<AuthBloc>().add(AuthUserUpdate(updated));
+      _cancelEdit();
+      _showMessage('Email changed successfully');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _showMessage(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('An Unexpected Error Occurred!');
+    }
+    if (mounted) setState(() => _isLoading = false);
+  }
+
   Widget _buildTile({
     required IconData icon,
     required String label,
@@ -107,77 +210,6 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // the email field + Cancel / Save buttons
-  Widget _buildEmailEditor(String currentEmail) {
-    return Card(
-      color: MyColors.color3,
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-        side: const BorderSide(color: MyColors.basicColor, width: 0.1),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Form(
-              key: _formKey,
-              child: ProfileTextField(
-                label: 'Email',
-                controller: _emailController,
-                readOnly: false,
-                keyboardType: TextInputType.emailAddress,
-                validator: Validators.validateEmail,
-              ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                MaterialButton(
-                  color: MyColors.color1,
-                  disabledColor: MyColors.color1,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(50),
-                  ),
-                  onPressed: _isLoading ? null : _cancelEdit,
-                  child: const Text(
-                    'Cancel',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                MaterialButton(
-                  color: MyColors.basicColor,
-                  disabledColor: MyColors.basicColor,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(50),
-                  ),
-                  onPressed: _isLoading ? null : () => _saveEmail(currentEmail),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: MyColors.color3,
-                          ),
-                        )
-                      : const Text(
-                          'Save',
-                          style: TextStyle(
-                            color: MyColors.color3,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -195,6 +227,7 @@ class _ProfilePageState extends State<ProfilePage> {
         decoration: const BoxDecoration(gradient: MyColors.backgroundColor),
         child: SafeArea(
           child: BlocBuilder<AuthBloc, AuthState>(
+            buildWhen: (previous, current) => current is AuthSuccess,
             builder: (context, state) {
               if (state is! AuthSuccess) {
                 return const Center(
@@ -227,18 +260,63 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                     const SizedBox(height: 30),
-                    _buildTile(
-                      icon: Icons.person,
-                      label: 'Name',
-                      value: user.name,
-                    ),
+                    if (_editing == EditingField.name)
+                      ProfileFieldEditor(
+                        formKey: _nameFormKey,
+                        label: 'Name',
+                        controller: _nameController,
+                        validator: Validators.validateName,
+                        isLoading: _isLoading,
+                        onCancel: _cancelEdit,
+                        onSave: () => _saveName(user),
+                      )
+                    else
+                      _buildTile(
+                        icon: Icons.person,
+                        label: 'Name',
+                        value: user.name,
+                        trailing: const Icon(
+                          Icons.edit,
+                          color: MyColors.basicColor,
+                        ),
+                        onTap: () => _startEdit(EditingField.name, user.name),
+                      ),
                     _buildTile(
                       icon: Icons.phone,
                       label: 'Phone',
-                      value: user.phone,
+                      value: user.phone ?? '',
                     ),
-                    if (_isEditing)
-                      _buildEmailEditor(email)
+                    if (_editing == EditingField.email &&
+                        _emailStep == EmailStep.confirmSend)
+                      SendCodeCard(
+                        email: email,
+                        isLoading: _isLoading,
+                        onCancel: _cancelEdit,
+                        onSend: () => _sendCode(user),
+                      )
+                    else if (_editing == EditingField.email &&
+                        _emailStep == EmailStep.enterCode)
+                      ChangeEmailCard(
+                        formKey: _codeFormKey,
+                        codeController: _codeController,
+                        emailController: _emailController,
+                        isLoading: _isLoading,
+                        onCancel: _cancelEdit,
+                        onResend: () => _sendCode(user),
+                        onSave: () => _changeEmail(user),
+                      )
+                    else if (_editing == EditingField.email)
+                      ProfileFieldEditor(
+                        formKey: _formKey,
+                        label: 'Email',
+                        controller: _emailController,
+                        validator: Validators.validateEmail,
+                        isLoading: _isLoading,
+                        onCancel: () => setState(() => _cancelEdit()),
+                        onSave: () {
+                          if (email.isEmpty) _saveEmail(email);
+                        },
+                      )
                     else
                       _buildTile(
                         icon: Icons.email,
@@ -248,15 +326,22 @@ class _ProfilePageState extends State<ProfilePage> {
                           Icons.edit,
                           color: MyColors.basicColor,
                         ),
-                        onTap: () => _startEdit(email),
+                        onTap: () {
+                          _startEdit(EditingField.email, email);
+                          if (email.isNotEmpty) {
+                            setState(() => _emailStep = EmailStep.confirmSend);
+                          }
+                        },
                       ),
+
                     const SizedBox(height: 10),
-                    if (!_isEditing)
+                    if (_editing == EditingField.none)
                       const SizedBox(
                         width: double.infinity,
                         height: 50,
                         child: LogoutButton(),
                       ),
+                    const SizedBox(height: 20),
                   ],
                 ),
               );

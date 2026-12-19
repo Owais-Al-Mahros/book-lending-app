@@ -143,7 +143,6 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _changeEmail(User user) async {
-    print('code=[${_codeController.text}] email=[${_emailController.text}]');
     if (!_codeFormKey.currentState!.validate()) return;
 
     final code = _codeController.text.trim();

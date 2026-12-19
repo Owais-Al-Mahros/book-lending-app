@@ -43,7 +43,7 @@ class ProfileTabPage extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                subtitle: Text(user.phone),
+                subtitle: Text(user.phone ?? ''),
               ),
             ),
             const SizedBox(height: 24),

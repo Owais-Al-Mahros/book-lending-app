@@ -12,24 +12,28 @@ class AuthRepository {
   AuthRepository(this._client);
 
   Future<AuthResponse> login({
-    required String phone,
+    required String identifier,
     required String password,
   }) {
     return _authenticate(ApiConstants.login, {
-      'login': phone,
+      'login': identifier.trim(),
       'password': password,
     });
   }
 
+  bool _hasValue(String? v) => v != null && v.trim().isNotEmpty;
+
   Future<AuthResponse> register({
     required String name,
-    required String phone,
+    String? phone,
+    String? email,
     required String password,
   }) {
     return _authenticate(ApiConstants.register, {
       "name": name,
-      'phone': phone,
       'password': password,
+      if (_hasValue(email)) 'email': email,
+      if (_hasValue(phone)) 'phone': phone,
     });
   }
 

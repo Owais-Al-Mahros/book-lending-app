@@ -18,7 +18,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phoneController = TextEditingController();
+  final _identifierController = TextEditingController();
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
@@ -26,7 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _identifierController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -36,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     context.read<AuthBloc>().add(
       LoginSubmitted(
-        phone: _phoneController.text.trim(),
+        identifier: _identifierController.text.trim(),
         password: _passwordController.text.trim(),
       ),
     );
@@ -52,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
               .showSnackBar(SnackBar(content: Text(state.message)));
         } else if (state is AuthSuccess) {
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => NavBarPage(user: state.user,)),
+            MaterialPageRoute(builder: (_) => NavBarPage(user: state.user)),
             (route) => false,
           );
         }
@@ -128,11 +128,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       SizedBox(height: 5),
                       MyTextField(
-                        hint: "Phone number",
+                        hint: "Email or phone number",
                         icon: Icons.phone,
-                        controller: _phoneController,
-                        validator: Validators.validatePhone,
-                        keyboardType: TextInputType.phone,
+                        controller: _identifierController,
+                        validator: Validators.validateIdentifier,
+                        keyboardType: TextInputType.emailAddress,
                       ),
                       SizedBox(height: 10),
                       MyTextField(

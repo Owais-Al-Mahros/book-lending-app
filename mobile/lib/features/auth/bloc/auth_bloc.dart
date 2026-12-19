@@ -20,7 +20,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     try {
       final authResponse = await _authRepository.login(
-        phone: event.phone,
+        identifier: event.identifier,
         password: event.password,
       );
       emit(AuthSuccess(authResponse.user));
@@ -40,6 +40,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final authResponse = await _authRepository.register(
         name: event.name,
         phone: event.phone,
+        email: event.email,
         password: event.password,
       );
       emit(AuthSuccess(authResponse.user));

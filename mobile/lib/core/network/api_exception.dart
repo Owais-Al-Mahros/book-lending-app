@@ -20,10 +20,23 @@ class ApiException implements Exception {
     }
 
     final code = e.response?.statusCode;
-    // the server sent its own message (like 401, 422)
     final data = e.response?.data;
-    if (data is Map && data['message'] is String) {
-      return ApiException(data['message'] as String, statusCode: code);
+
+    if (data is Map) {
+      // validation errors (422): { data: { errors: { field: [msg, ...] } } }
+      final inner = data['data'];
+      final errors = inner is Map ? inner['errors'] : null;
+      if (errors is Map && errors.isNotEmpty) {
+        final first = errors.values.first;
+        if (first is List && first.isNotEmpty) {
+          return ApiException(first.first.toString(), statusCode: code);
+        }
+      }
+
+      // the server sent its own message (like 401)
+      if (data['message'] is String) {
+        return ApiException(data['message'] as String, statusCode: code);
+      }
     }
     return ApiException(_messageByStatus(code), statusCode: code);
   }

@@ -6,7 +6,7 @@ void main() {
     final json = {'name': 'RslanNW', 'phone': '0921234589', 'id': 3};
 
     // لاحظ: منمرر data['user'] فقط
-    final user = User.fromJson(json);
+    final user = User.fromJSON(json);
 
     expect(user.id, 3);
     expect(user.name, 'RslanNW');

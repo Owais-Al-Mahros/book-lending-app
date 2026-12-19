@@ -14,4 +14,7 @@ class ApiConstants {
   static const String register = '/register';
   static const String login = '/login';
   static const String logout = '/logout';
+  static const String addEmail = '/addEmail';
+  static const String books = '/books';
+  static const String categories = '/categories';
 }

@@ -3,6 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/core/network/api_client.dart';
 import 'package:mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:mobile/features/auth/data/auth_repository.dart';
+import 'package:mobile/features/books/bloc/book_bloc.dart';
+import 'package:mobile/features/books/data/book_repository.dart';
+import 'package:mobile/features/orders/data/order_repository.dart';
 import 'package:mobile/features/pages/login_page/my_widgets.dart';
 import 'package:mobile/features/pages/login_page/splash_screen.dart';
 
@@ -11,26 +14,39 @@ void main() {
 
   final client = ApiClient();
   final authRepository = AuthRepository(client);
+  final booksRepository = BooksRepository(client);
 
-  runApp(MyApp(authRepository: authRepository));
+  runApp(
+    MyApp(authRepository: authRepository, booksRepository: booksRepository),
+  );
 }
 
 class MyApp extends StatelessWidget {
   final AuthRepository authRepository;
+  final BooksRepository booksRepository;
 
-  const MyApp({super.key, required this.authRepository});
+  const MyApp({
+    super.key,
+    required this.authRepository,
+    required this.booksRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => AuthBloc(authRepository),
-      child: MaterialApp(
-        theme: ThemeData(scaffoldBackgroundColor: Colors.transparent),
-        builder: (context, child) => GradientBackground(child: child!),
-        title: 'Book Lending',
-        debugShowCheckedModeBanner: false,
-        //theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
-        home: const SplashScreen(),
+    return RepositoryProvider<OrderRepository>(
+      create: (_) => const MockOrderRepository(),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => AuthBloc(authRepository)),
+          BlocProvider(create: (_) => BooksBloc(booksRepository)),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(scaffoldBackgroundColor: Colors.transparent),
+          builder: (context, child) => GradientBackground(child: child!),
+          title: 'Book Lending',
+          debugShowCheckedModeBanner: false,
+          home: const SplashScreen(),
+        ),
       ),
     );
   }

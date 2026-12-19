@@ -1,4 +1,5 @@
 import "package:equatable/equatable.dart";
+import "package:mobile/models/user.dart";
 
 abstract class AuthEvent extends Equatable {
   const AuthEvent();
@@ -36,4 +37,12 @@ class AuthCheckRequested extends AuthEvent {
 
 class LogoutRequested extends AuthEvent {
   const LogoutRequested();
+}
+
+class AuthUserUpdate extends AuthEvent{
+  final User user;
+  const AuthUserUpdate(this.user);
+
+  @override
+  List<Object> get props => [user];
 }

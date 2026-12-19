@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\StripeWebhookController;
 use Illuminate\Http\Request;
@@ -43,4 +44,13 @@ Route::middleware(['auth:sanctum', 'role:owner'])->group(function () {
     Route::get('/books/lookup/{isbn}', [BookController::class, 'lookup']);
 
     Route::post('/books', [BookController::class, 'store']);
+});
+// orders
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::get('/orders/{order}', [OrderController::class, 'show']);
+    Route::post('/orders', [OrderController::class, 'store']);
+    Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus']);
+    Route::patch('/orders/{order}/items/{item}/return',
+        [OrderController::class, 'returnBooks'])->whereNumber('item');
 });

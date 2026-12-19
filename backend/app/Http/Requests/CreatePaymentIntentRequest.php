@@ -14,8 +14,7 @@ class CreatePaymentIntentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amount' => 'required|integer|min:50',
-            'orderId' => 'required|integer',
+            'orderId' => 'required|integer|exists:orders,id',
         ];
     }
 }

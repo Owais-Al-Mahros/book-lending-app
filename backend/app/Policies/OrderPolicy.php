@@ -15,8 +15,20 @@ class OrderPolicy
 
     public function view(User $user, Order $order): bool
     {
-        return ($user->role === 'owner' && $order->payment_status === PaymentStatus::Paid) || ($user->role === 'borrower' && $user->id === $order->user_id);
+        if ($user->role === 'owner') {
+            return in_array($order->payment_status, [
+                PaymentStatus::Paid,
+                PaymentStatus::RefundPending,
+                PaymentStatus::Refunded,
+                PaymentStatus::RefundFailed,
+            ], true);
+        }
 
+        if ($user->role === 'borrower') {
+            return $user->id === $order->user_id;
+        }
+
+        return false;
     }
 
     public function create(User $user): bool
@@ -57,5 +69,11 @@ class OrderPolicy
     public function returnBooks(User $user, Order $order): bool
     {
         return $user->role === 'owner' && $order->payment_status === PaymentStatus::Paid;
+    }
+
+    public function cancel(User $user, Order $order): bool
+    {
+        return $user->role === 'borrower'
+            && $user->id === $order->user_id;
     }
 }

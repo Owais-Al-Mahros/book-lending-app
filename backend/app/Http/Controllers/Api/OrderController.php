@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\OrderStatus;
+use App\Exceptions\PaymentFailedException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CancelOrderRequest;
 use App\Http\Requests\IndexOrderRequest;
 use App\Http\Requests\ReturnOrderItemRequest;
 use App\Http\Requests\StoreOrderRequest;
@@ -11,6 +13,7 @@ use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\OrderService;
+use App\Services\PaymentService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -23,7 +26,12 @@ class OrderController extends Controller
 
         $perPage = $validated['per_page'] ?? 12;
 
-        $orders = $service->getOrders($request->user(), $perPage);
+        $orders = $service->getOrders(
+            $request->user(),
+            $perPage,
+            $validated['status'] ?? null,
+            $validated['payment_status'] ?? null
+        );
 
         $paginatedData = OrderResource::collection($orders)
             ->response()
@@ -78,5 +86,20 @@ class OrderController extends Controller
             new OrderResource($order),
             'Books returned successfully.'
         );
+    }
+
+    public function cancel(CancelOrderRequest $request, Order $order, PaymentService $paymentService)
+    {
+        try {
+            $order = $paymentService->cancelOrder(
+                $request->user(),
+                $order,
+                $request->validated('cancellation_reason')
+            );
+        } catch (PaymentFailedException $e) {
+            return ApiResponse::error($e->getMessage(), 502, []);
+        }
+
+        return ApiResponse::success(new OrderResource($order), 'Order cancelled successfully.');
     }
 }

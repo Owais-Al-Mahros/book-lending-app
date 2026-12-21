@@ -69,12 +69,12 @@ class PaymentIntentTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath(
                 'data.client_secret',
-                "pi_fake_{$order->id}_secret_test"
+                "pi_fake_{$order->payment_idempotency_key}_secret_test"
             );
 
         $this->assertDatabaseHas('orders', [
             'id' => $order->id,
-            'stripe_payment_intent_id' => "pi_fake_{$order->id}",
+            'stripe_payment_intent_id' => "pi_fake_{$order->payment_idempotency_key}",
             'status' => 'pending_payment',
             'payment_status' => 'unpaid',
         ]);

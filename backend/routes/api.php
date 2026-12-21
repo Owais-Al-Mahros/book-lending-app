@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\StripeWebhookController;
+use App\Http\Controllers\Api\ReportController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -30,7 +31,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::patch('/addEmail', [AuthController::class, 'addEmail']);
 
-    // payment apis
+    // Payment APIs
     Route::post('/payments/intent', [PaymentController::class, 'createIntent']);
 });
 
@@ -49,6 +50,10 @@ Route::middleware(['auth:sanctum', 'role:owner'])->group(function () {
     Route::delete('/books/{book}', [BookController::class, 'destroy']);
 
     Route::patch('/books/{book}/restore', [BookController::class, 'restore'])->withTrashed();
+
+    // Reports
+    Route::get('/reports/top-books', [ReportController::class, 'topBooks']);
+    Route::get('/reports/activity', [ReportController::class, 'activity']);
 });
 
 // Public routes
@@ -56,13 +61,15 @@ Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/books', [BookController::class, 'index']);
 Route::get('/books/{book}', [BookController::class, 'show']);
 
-// orders
+// Orders
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders', [OrderController::class, 'index']);
     Route::get('/orders/{order}', [OrderController::class, 'show']);
     Route::post('/orders', [OrderController::class, 'store']);
     Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus']);
+
     Route::patch('/orders/{order}/items/{item}/return',
         [OrderController::class, 'returnBooks'])->whereNumber('item');
+
     Route::patch('/orders/{order}/cancel', [OrderController::class, 'cancel']);
 });

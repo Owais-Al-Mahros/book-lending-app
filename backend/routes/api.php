@@ -5,8 +5,8 @@ use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
-use App\Http\Controllers\Api\StripeWebhookController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\StripeWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -54,6 +54,13 @@ Route::middleware(['auth:sanctum', 'role:owner'])->group(function () {
     // Reports
     Route::get('/reports/top-books', [ReportController::class, 'topBooks']);
     Route::get('/reports/activity', [ReportController::class, 'activity']);
+
+    // Category management
+    Route::post('/categories', [CategoryController::class, 'store']);
+
+    Route::patch('/categories/{category}', [CategoryController::class, 'update']);
+
+    Route::delete('/categories/{category}', [CategoryController::class, 'destroy']);
 });
 
 // Public routes

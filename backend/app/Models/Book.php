@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\OrderStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,6 +23,7 @@ class Book extends Model
             'number_of_pages' => 'integer',
             'total_quantity' => 'integer',
             'available_quantity' => 'integer',
+            'reserved_quantity' => 'integer',
         ];
     }
 
@@ -32,5 +35,24 @@ class Book extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function reservedOrderItems(): HasMany
+    {
+        return $this->orderItems()
+            ->whereHas('order', function ($query) {
+                $query->whereIn('status', [
+                    OrderStatus::PendingPayment,
+                    OrderStatus::Preparing,
+                ]);
+            });
+    }
+
+    public function scopeWithReservedQuantity(Builder $query): Builder
+    {
+        return $query->withSum(
+            'reservedOrderItems as reserved_quantity',
+            'quantity'
+        );
     }
 }

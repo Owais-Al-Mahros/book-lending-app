@@ -113,6 +113,11 @@ class BookController extends Controller
     {
         $book->load('categories:id,name');
 
+        $book->loadSum(
+            'reservedOrderItems as reserved_quantity',
+            'quantity'
+        );
+
         return ApiResponse::success(
             new BookResource($book),
             'Book retrieved successfully.'

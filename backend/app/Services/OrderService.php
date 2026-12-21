@@ -43,7 +43,11 @@ class OrderService
             $query->where('payment_status', $paymentStatus);
         }
 
-        return $query->with('orderItems.book')->latest()->paginate($perPage)->withQueryString();
+        return $query->with('orderItems.book')
+            ->latest()
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
     }
 
     public function getOrder(Order $order): Order
@@ -109,7 +113,7 @@ class OrderService
             foreach ($quantities as $bookId => $quantity) {
                 $book = $books[$bookId];
 
-                $reservedQuantity = $this->getReservedQuantity($bookId);
+                $reservedQuantity = (int) $book->reservedOrderItems()->sum('quantity');
 
                 $orderableQuantity = $book->available_quantity - $reservedQuantity;
 
@@ -240,19 +244,6 @@ class OrderService
         }
 
         return $quantities;
-    }
-
-    private function getReservedQuantity(int $bookId): int
-    {
-        return (int) OrderItem::query()
-            ->where('book_id', $bookId)
-            ->whereHas('order', function ($query) {
-                $query->whereIn('status', [
-                    OrderStatus::PendingPayment,
-                    OrderStatus::Preparing,
-                ]);
-            })
-            ->sum('quantity');
     }
 
     private function calculateItemPrice(Book $book, int $borrowingDays): string

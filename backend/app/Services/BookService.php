@@ -79,7 +79,8 @@ class BookService
             throw $e;
         }
 
-        return $book->load('categories');
+        return $book->load('categories')->loadSum('reservedOrderItems as reserved_quantity',
+            'quantity');
     }
 
     private function cleanupCover(?string $coverPath): void
@@ -247,13 +248,15 @@ class BookService
 
         $this->cleanupCover($oldCoverPath);
 
-        return $book->load('categories');
+        return $book->load('categories')->loadSum('reservedOrderItems as reserved_quantity',
+            'quantity');
     }
 
     public function getBooks(array $categoryIds = [],
         int $perPage = 12, ?string $search = null): LengthAwarePaginator
     {
         $query = Book::with('categories:id,name')
+            ->withReservedQuantity()
             ->latest()
             ->orderByDesc('id');
 
@@ -303,7 +306,8 @@ class BookService
             return $book;
         }, 3);
 
-        return $book->load('categories');
+        return $book->load('categories')->loadSum('reservedOrderItems as reserved_quantity',
+            'quantity');
     }
 
     public function delete(Book $book): void
@@ -360,13 +364,15 @@ class BookService
             return $book;
         }, 3);
 
-        return $book->load('categories');
+        return $book->load('categories')->loadSum('reservedOrderItems as reserved_quantity',
+            'quantity');
     }
 
     public function getDeletedBooks(int $perPage = 12): LengthAwarePaginator
     {
         return Book::onlyTrashed()
             ->with('categories')
+            ->withReservedQuantity()
             ->latest('deleted_at')
             ->orderByDesc('id')
             ->paginate($perPage)

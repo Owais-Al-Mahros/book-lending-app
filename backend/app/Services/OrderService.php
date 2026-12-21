@@ -16,18 +16,31 @@ use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
-    private const MAX_ACTIVE_BOOKS = 5;
+    private const MAX_ACTIVE_BOOKS = 10;
 
-    public function getOrders(User $user, int $perPage = 12): LengthAwarePaginator
+    public function getOrders(User $user, int $perPage = 12, ?string $status = null, ?string $paymentStatus = null): LengthAwarePaginator
     {
         $query = Order::query();
 
         if ($user->role === 'borrower') {
             $query->where('user_id', $user->id);
         } elseif ($user->role === 'owner') {
-            $query->where('payment_status', PaymentStatus::Paid);
+            $query->whereIn('payment_status', [
+                PaymentStatus::Paid,
+                PaymentStatus::RefundPending,
+                PaymentStatus::Refunded,
+                PaymentStatus::RefundFailed,
+            ])->with('user:id,name,phone');
         } else {
             throw new AuthorizationException('Access denied.');
+        }
+
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+
+        if ($paymentStatus !== null) {
+            $query->where('payment_status', $paymentStatus);
         }
 
         return $query->with('orderItems.book')->latest()->paginate($perPage)->withQueryString();
@@ -35,7 +48,10 @@ class OrderService
 
     public function getOrder(Order $order): Order
     {
-        return $order->load('orderItems.book');
+        return $order->load([
+            'orderItems.book',
+            'user:id,name,phone',
+        ]);
     }
 
     public function createOrder(User $user, array $data): Order
@@ -271,7 +287,12 @@ class OrderService
             throw new \RuntimeException('Payment amount or currency mismatch.');
         }
 
-        if ($order->payment_status === PaymentStatus::Paid) {
+        if (in_array($order->payment_status, [
+            PaymentStatus::Paid,
+            PaymentStatus::RefundPending,
+            PaymentStatus::Refunded,
+            PaymentStatus::RefundFailed,
+        ], true)) {
             return;
         }
 
@@ -307,7 +328,10 @@ class OrderService
             $order->status = $newStatus;
             $order->save();
 
-            return $order->load('orderItems.book');
+            return $order->load([
+                'orderItems.book',
+                'user:id,name,phone',
+            ]);
 
         }, 3);
     }
@@ -392,7 +416,19 @@ class OrderService
             $book->available_quantity += $quantity;
             $book->save();
 
-            return $order->load('orderItems.book');
+            $hasRemainingBooks = $order->orderItems()
+                ->whereColumn('returned_quantity', '<', 'quantity')
+                ->exists();
+
+            if (! $hasRemainingBooks) {
+                $order->status = OrderStatus::Returned;
+                $order->save();
+            }
+
+            return $order->load([
+                'orderItems.book',
+                'user:id,name,phone',
+            ]);
         }, 3);
     }
 }

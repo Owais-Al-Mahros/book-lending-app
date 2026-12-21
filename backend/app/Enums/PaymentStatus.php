@@ -6,4 +6,7 @@ enum PaymentStatus: string
 {
     case Unpaid = 'unpaid';
     case Paid = 'paid';
+    case RefundPending = 'refund_pending';
+    case Refunded = 'refunded';
+    case RefundFailed = 'refund_failed';
 }

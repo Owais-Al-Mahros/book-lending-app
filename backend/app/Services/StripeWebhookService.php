@@ -9,7 +9,8 @@ use Stripe\Webhook;
 
 class StripeWebhookService
 {
-    public function __construct(private OrderService $orderService) {}
+    public function __construct(private OrderService $orderService,
+        private PaymentService $paymentService) {}
 
     public function process(string $payload, ?string $signature): void
     {
@@ -31,6 +32,12 @@ class StripeWebhookService
 
             if ($event->type === 'payment_intent.succeeded') {
                 $this->handlePaymentSucceeded($event);
+            } elseif (in_array($event->type, [
+                'refund.created',
+                'refund.updated',
+                'refund.failed',
+            ], true)) {
+                $this->handleRefundEvent($event);
             }
         });
     }
@@ -41,5 +48,15 @@ class StripeWebhookService
 
         $this->orderService->markAsPaid((int) $intent->metadata->order_id,
             $intent->id, $intent->amount_received, $intent->currency);
+    }
+
+    private function handleRefundEvent($event): void
+    {
+        $refund = $event->data->object;
+
+        $this->paymentService->syncRefund(
+            $refund->payment_intent,
+            $refund->id
+        );
     }
 }

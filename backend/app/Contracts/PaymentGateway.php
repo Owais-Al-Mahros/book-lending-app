@@ -11,4 +11,10 @@ interface PaymentGateway
     public function getIntentDetails(string $intentId): array;
 
     public function cancelIntent(string $intentId): array;
+
+    public function createRefund(string $intentId, string $idempotencyKey): array;
+
+    public function getRefundDetails(string $refundId): array;
+
+    public function findRefundByIntent(string $intentId): ?array;
 }

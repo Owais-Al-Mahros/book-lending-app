@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\StripeWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\NotificationController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -76,10 +77,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/orders', [OrderController::class, 'store']);
     Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus']);
 
-    Route::patch('/orders/{order}/items/{item}/return',
-        [OrderController::class, 'returnBooks'])->whereNumber('item');
+    Route::patch(
+        '/orders/{order}/items/{item}/return',
+        [OrderController::class, 'returnBooks']
+    )->whereNumber('item');
 
     Route::patch('/orders/{order}/cancel', [OrderController::class, 'cancel']);
+
+    // notiftcations
+    Route::get("/notifications", [NotificationController::class, "index"]);
+    Route::patch("/notifications/{id}/read", [NotificationController::class, "markAsRead"]);
 });
 
 Route::middleware(['auth:sanctum', 'role:borrower'])->group(function () {

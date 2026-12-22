@@ -6,6 +6,8 @@ use App\Contracts\PaymentGateway;
 use App\Services\FakePaymentGateway;
 use App\Services\StripePaymentGateway;
 use Illuminate\Support\ServiceProvider;
+use App\Models\Order;
+use App\Observers\OrderObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -22,6 +24,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Order::observe(OrderObserver::class);
     }
 }

@@ -30,8 +30,14 @@ class BookController extends Controller
         $perPage = $validated['per_page'] ?? 12;
         $categoryIds = $validated['category_ids'] ?? [];
         $search = $validated['search'] ?? null;
+        $user = $request->user('sanctum');
+        $userId = null;
 
-        $books = $service->getBooks($categoryIds, $perPage, $search);
+        if ($user?->role === 'borrower') {
+            $userId = $user->id;
+        }
+
+        $books = $service->getBooks($categoryIds, $perPage, $search, $userId);
 
         $paginatedData = BookResource::collection($books)
             ->response()
@@ -109,7 +115,7 @@ class BookController extends Controller
         );
     }
 
-    public function show(Book $book): JsonResponse
+    public function show(Request $request, Book $book): JsonResponse
     {
         $book->load('categories:id,name');
 
@@ -117,6 +123,16 @@ class BookController extends Controller
             'reservedOrderItems as reserved_quantity',
             'quantity'
         );
+
+        $user = $request->user('sanctum');
+
+        if ($user?->role === 'borrower') {
+            $book->loadExists([
+                'favoritedByUsers as is_favorite' => function ($query) use ($user) {
+                    $query->where('users.id', $user->id);
+                },
+            ]);
+        }
 
         return ApiResponse::success(
             new BookResource($book),

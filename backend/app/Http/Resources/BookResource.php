@@ -37,6 +37,10 @@ class BookResource extends JsonResource
                     $this->available_quantity - (int) $this->reserved_quantity
                 )
             ),
+            'is_favorite' => $this->whenHas(
+                'is_favorite',
+                fn () => (bool) $this->is_favorite
+            ),
             'description' => $this->description,
             'cover_url' => $this->cover_image
             ? asset('storage/'.$this->cover_image)

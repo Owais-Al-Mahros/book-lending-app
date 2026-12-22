@@ -55,4 +55,19 @@ class Book extends Model
             'quantity'
         );
     }
+
+    public function scopeWithIsFavorite(Builder $query, int $userId): Builder
+    {
+        return $query->withExists([
+            'favoritedByUsers as is_favorite' => function ($query) use ($userId) {
+                $query->where('users.id', $userId);
+            },
+        ]);
+    }
+
+    public function favoritedByUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'favorites', 'book_id', 'user_id')
+            ->withTimestamps();
+    }
 }

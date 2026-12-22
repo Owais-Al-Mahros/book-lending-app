@@ -253,7 +253,7 @@ class BookService
     }
 
     public function getBooks(array $categoryIds = [],
-        int $perPage = 12, ?string $search = null): LengthAwarePaginator
+        int $perPage = 12, ?string $search = null, ?int $userId = null): LengthAwarePaginator
     {
         $query = Book::with('categories:id,name')
             ->withReservedQuantity()
@@ -278,6 +278,10 @@ class BookService
                         $c->where('name', 'like', $term);
                     });
             });
+        }
+
+        if ($userId !== null) {
+            $query->withIsFavorite($userId);
         }
 
         return $query->paginate($perPage)->withQueryString();

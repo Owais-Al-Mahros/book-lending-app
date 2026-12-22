@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ReportController;
@@ -79,4 +80,10 @@ Route::middleware('auth:sanctum')->group(function () {
         [OrderController::class, 'returnBooks'])->whereNumber('item');
 
     Route::patch('/orders/{order}/cancel', [OrderController::class, 'cancel']);
+});
+
+Route::middleware(['auth:sanctum', 'role:borrower'])->group(function () {
+    Route::get('/favorites', [FavoriteController::class, 'index']);
+    Route::post('/favorites/{book}', [FavoriteController::class, 'store']);
+    Route::delete('/favorites/{book}', [FavoriteController::class, 'destroy'])->withTrashed();
 });

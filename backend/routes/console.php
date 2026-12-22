@@ -15,3 +15,7 @@ Schedule::command('orders:expire')
 Schedule::command('orders:process-refunds')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::command('reminders:send-returns')
+    ->dailyAt('09:00')
+    ->withoutOverlapping();

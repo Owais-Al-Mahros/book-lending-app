@@ -5,7 +5,7 @@ import 'package:mobile/features/books/bloc/book_bloc.dart';
 import 'package:mobile/features/books/bloc/book_event.dart';
 import 'package:mobile/features/books/bloc/book_state.dart';
 import 'package:mobile/features/pages/colors.dart';
-import 'package:mobile/features/pages/home_page/book_details_page.dart';
+import 'package:mobile/features/books/ui/book_details_page.dart';
 import 'package:mobile/models/book.dart';
 import 'package:mobile/models/category.dart';
 import 'package:mobile/models/user.dart';

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mobile/features/cart/bloc/cart_cubit.dart';
 import 'package:mobile/features/pages/colors.dart';
 import 'package:mobile/models/book.dart';
 
@@ -22,6 +24,71 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
     final book = widget.book;
     final available = book.availableQuantity > 0;
     return Scaffold(
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+          child: Row(
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '\$${book.price}',
+                    style: const TextStyle(
+                      color: MyColors.basicColor,
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Text(
+                    'per day',
+                    style: TextStyle(color: MyColors.hintColor, fontSize: 13),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                child: SizedBox(
+                  height: 52,
+                  child: ElevatedButton.icon(
+                    onPressed: available
+                        ? () {
+                            final error = context.read<CartCubit>().add(book);
+                            ScaffoldMessenger.of(context)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    error ?? 'Added to cart: ${book.title}',
+                                  ),
+                                ),
+                              );
+                          }
+                        : null,
+                    icon: const Icon(Icons.shopping_cart_outlined),
+                    label: Text(available ? 'Add to cart' : 'Not available'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: MyColors.basicColor,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: MyColors.color2,
+                      disabledForegroundColor: MyColors.hintColor,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -286,62 +353,6 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                 ),
               ),
               const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: MyColors.color1,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    "\$${book.price}",
-                    style: const TextStyle(
-                      color: MyColors.basicColor,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 28),
-
-              // ---------- زر الاستعارة ----------
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: ElevatedButton(
-                  onPressed: available
-                      ? () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Borrow request sent: ${book.title}',
-                              ),
-                            ),
-                          );
-                        }
-                      : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: MyColors.basicColor,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: MyColors.color2,
-                    disabledForegroundColor: MyColors.hintColor,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  child: Text(available ? 'Borrow this book' : 'Not available'),
-                ),
-              ),
             ],
           ),
         ),

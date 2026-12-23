@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/features/cart/ui/cart_page.dart';
 import 'package:mobile/features/pages/colors.dart';
 import 'package:mobile/features/pages/home_page/home_tab_page.dart';
 import 'package:mobile/features/pages/home_page/profile_tab_page.dart';
@@ -6,7 +7,7 @@ import 'package:mobile/models/user.dart';
 
 class NavBarPage extends StatefulWidget {
   final User user;
-  const NavBarPage({super.key,required this.user});
+  const NavBarPage({super.key, required this.user});
 
   @override
   State<NavBarPage> createState() => _NavBarPageState();
@@ -14,7 +15,11 @@ class NavBarPage extends StatefulWidget {
 
 class _NavBarPageState extends State<NavBarPage> {
   int index = 0;
-  late final _pages = [HomeTabPage(user:widget.user), ProfileTabPage(user:widget.user),];
+  late final _pages = [
+    HomeTabPage(user: widget.user),
+    ProfileTabPage(user: widget.user),
+    CartPage(),
+  ];
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -48,6 +53,7 @@ class _NavBarPageState extends State<NavBarPage> {
               label: 'Home',
             ),
             NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+            NavigationDestination(icon: CartBadgeIcon(), label: 'Cart'),
             NavigationDestination(
               icon: Icon(Icons.receipt_long_outlined),
               label: 'My Orders',

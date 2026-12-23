@@ -1,3 +1,4 @@
+import 'package:dashboard/features/orders/ui/orders_page.dart';
 import 'package:dashboard/features/shell/dashboard_sections.dart';
 import 'package:dashboard/features/shell/navigation_cubit.dart';
 import 'package:dashboard/features/shell/sideBar.dart';
@@ -20,9 +21,7 @@ class DashboardShell extends StatelessWidget {
                   DashboardSection.overview => const Center(
                     child: Text('Overview'),
                   ),
-                  DashboardSection.orders => const Center(
-                    child: Text('Orders'),
-                  ),
+                  DashboardSection.orders => const OrdersPage(),
                   DashboardSection.addBook => const Center(
                     child: Text('Add Book'),
                   ),

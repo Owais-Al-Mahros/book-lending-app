@@ -22,6 +22,7 @@ class Sidebar extends StatelessWidget {
                   selectedTileColor: Colors.black12,
                   onTap: () => context.read<NavigationCubit>().select(section),
                 ),
+              
             ],
           );
         },

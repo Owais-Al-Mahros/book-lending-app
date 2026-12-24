@@ -13,7 +13,7 @@ class MockOrderRepository implements OrderRepository {
 
   @override
   Future<OrderModel> updateStatus(int orderId, OrderStatus newStatus) async {
-    await Future.delayed(const Duration(seconds: 3));
+    await Future.delayed(const Duration(milliseconds: 700));
     int index = _orders.indexWhere((x) => x.id == orderId);
     if (index == -1) throw Exception('Order not found');
     OrderModel order = _orders[index];

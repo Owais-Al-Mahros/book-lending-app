@@ -26,7 +26,6 @@ class MockOrderRepository implements OrderRepository {
       throw Exception('Invalid order status transition');
     }
     final update = order.copyWith(status: newStatus);
-    print('update was done');
     _orders[index] = update;
     return update;
   }

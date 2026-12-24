@@ -1,9 +1,11 @@
+import 'package:dashboard/core/theme/app_colors.dart';
 import 'package:dashboard/features/orders/ui/orders_page.dart';
 import 'package:dashboard/features/shell/dashboard_sections.dart';
 import 'package:dashboard/features/shell/navigation_cubit.dart';
 import 'package:dashboard/features/shell/sideBar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
+
 class DashboardShell extends StatelessWidget {
   const DashboardShell({super.key});
 
@@ -17,15 +19,18 @@ class DashboardShell extends StatelessWidget {
           Expanded(
             child: BlocBuilder<NavigationCubit, DashboardSection>(
               builder: (context, section) {
-                return switch (section) {
-                  DashboardSection.overview => const Center(
-                    child: Text('Overview'),
-                  ),
-                  DashboardSection.orders => const OrdersPage(),
-                  DashboardSection.addBook => const Center(
-                    child: Text('Add Book'),
-                  ),
-                };
+                return Container(
+                  decoration: BoxDecoration(gradient: AppColors.pageGradient),
+                  child: switch (section) {
+                    DashboardSection.overview => const Center(
+                      child: Text('Overview'),
+                    ),
+                    DashboardSection.orders => const OrdersPage(),
+                    DashboardSection.addBook => const Center(
+                      child: Text('Add Book'),
+                    ),
+                  },
+                );
               },
             ),
           ),

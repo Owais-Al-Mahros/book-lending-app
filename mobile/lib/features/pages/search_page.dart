@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/network/api_client.dart';
+import 'package:mobile/features/books/data/book_repository.dart';
 import 'package:mobile/features/pages/colors.dart';
-import 'package:mobile/features/pages/home_page/book_service.dart';
 import 'package:mobile/models/book.dart';
 
 class SearchBookItem {
@@ -39,13 +40,22 @@ class SearchBookItem {
       Icons.code_rounded,
     ];
 
+    final String primaryCategory = model.categories.isNotEmpty
+        ? model.categories.first.toString().trim()
+        : 'General';
+
+    final int parsedPrice =
+        int.tryParse(model.price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+
+    final String? cover = model.coverUrl?.toString();
+
     return SearchBookItem(
-      title: model.bookName.isNotEmpty ? model.bookName : 'Untitled Book',
-      author: model.bookAuther.isNotEmpty ? model.bookAuther : 'Unknown Author',
-      category: model.category.isNotEmpty ? model.category : 'General',
-      stock: 3,
-      priceText: '${_formatPrice(model.price)}\nSYP',
-      imageUrl: model.bookImage,
+      title: model.title.isNotEmpty ? model.title : 'Untitled Book',
+      author: model.author.isNotEmpty ? model.author : 'Unknown Author',
+      category: primaryCategory.isNotEmpty ? primaryCategory : 'General',
+      stock: model.availableQuantity,
+      priceText: '${_formatPrice(parsedPrice)}\nSYP',
+      imageUrl: cover,
       fallbackIcon: icons[index % icons.length],
       badgeColor: badgeColors[index % badgeColors.length],
     );
@@ -74,6 +84,7 @@ class Search extends StatefulWidget {
 
 class _SearchState extends State<Search> {
   final TextEditingController _searchController = TextEditingController();
+  final BooksRepository _booksRepository = BooksRepository(ApiClient());
 
   List<String> _categories = ['All'];
   String _selectedCategory = 'All';
@@ -94,39 +105,48 @@ class _SearchState extends State<Search> {
     });
 
     try {
-      final apiBooks = await getAllBooks();
+      final response = await _booksRepository.getBooks();
+      final List<BookModel> apiBooks = response.books;
 
       if (!mounted) return;
 
-      if (apiBooks != null) {
-        final mappedBooks = <SearchBookItem>[
-          for (int i = 0; i < apiBooks.length; i++)
-            SearchBookItem.fromBookModel(apiBooks[i], i),
-        ];
+      final mappedBooks = <SearchBookItem>[
+        for (int i = 0; i < apiBooks.length; i++)
+          SearchBookItem.fromBookModel(apiBooks[i], i),
+      ];
 
-        final dynamicCategories = <String>{'All'};
-        for (final book in mappedBooks) {
-          if (book.category.trim().isNotEmpty) {
-            dynamicCategories.add(book.category.trim());
+      final dynamicCategories = <String>{'All'};
+      for (final book in apiBooks) {
+        for (final cat in book.categories) {
+          final name = cat?.toString().trim() ?? '';
+          if (name.isNotEmpty) {
+            dynamicCategories.add(name);
           }
         }
-
-        setState(() {
-          _allBooks = mappedBooks;
-          _categories = dynamicCategories.toList();
-          if (!_categories.contains(_selectedCategory)) {
-            _selectedCategory = 'All';
-          }
-          _hasError = false;
-          _isLoading = false;
-        });
-      } else {
-        setState(() {
-          _allBooks = [];
-          _hasError = true;
-          _isLoading = false;
-        });
       }
+
+      // اختياري: إذا بدك تدمجي تصنيفات الـ API الخاصة بالتصنيفات كمان
+      try {
+        final remoteCategories = await _booksRepository.getCategories();
+        for (final cat in remoteCategories) {
+          final name = cat.toString().trim();
+          if (name.isNotEmpty && !name.startsWith('Instance of')) {
+            dynamicCategories.add(name);
+          }
+        }
+      } catch (_) {}
+
+      if (!mounted) return;
+
+      setState(() {
+        _allBooks = mappedBooks;
+        _categories = dynamicCategories.toList();
+        if (!_categories.contains(_selectedCategory)) {
+          _selectedCategory = 'All';
+        }
+        _hasError = false;
+        _isLoading = false;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -196,7 +216,6 @@ class _SearchState extends State<Search> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                
                 Row(
                   children: [
                     MouseRegion(
@@ -232,7 +251,6 @@ class _SearchState extends State<Search> {
 
                 const SizedBox(height: 18),
 
-              
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -271,7 +289,6 @@ class _SearchState extends State<Search> {
 
                 const SizedBox(height: 16),
 
-               
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
@@ -319,7 +336,6 @@ class _SearchState extends State<Search> {
 
                 const SizedBox(height: 16),
 
-              
                 Text(
                   _selectedCategory == 'All'
                       ? '${books.length} books available'
@@ -333,7 +349,6 @@ class _SearchState extends State<Search> {
 
                 const SizedBox(height: 12),
 
-                // قائمة الكتب أو رسالة الخطأ الحقيقية عند فشل الاتصال
                 Expanded(
                   child: _isLoading
                       ? const Center(

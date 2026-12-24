@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:mobile/core/theme/app_theme.dart'; // عدّلي المسار إذا حطيتي الملف بمكان ثاني
+import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/pages/colors.dart';
-import 'package:mobile/features/pages/home_page/book_service.dart';
 import 'package:mobile/models/book.dart';
+import 'package:mobile/core/network/api_client.dart';
+import 'package:mobile/features/books/data/book_repository.dart';
+import 'package:mobile/models/category.dart';
 
 class AddBookPage extends StatefulWidget {
   const AddBookPage({super.key});
@@ -69,36 +71,36 @@ class _AddBookPageState extends State<AddBookPage> {
     }
   }
 
-  Future<void> _loadCategoriesFromBackend() async {
-    final Set<String> mergedCategories = Set<String>.from(_defaultCategories);
+Future<void> _loadCategoriesFromBackend() async {
+  final Set<String> mergedCategories = Set<String>.from(_defaultCategories);
 
-    try {
-      final List<BookModel>? books = await getAllBooks();
+  try {
+    final BooksRepository repo = BooksRepository(ApiClient());
+    final List<CategoryModel> remoteCategories = await repo.getCategories();
 
-      if (!mounted) return;
+    if (!mounted) return;
 
-      if (books != null && books.isNotEmpty) {
-        for (final BookModel book in books) {
-          final String category = book.category.trim();
-          if (category.isNotEmpty) {
-            mergedCategories.add(category);
-          }
-        }
+    for (final CategoryModel cat in remoteCategories) {
+      // إذا كان عندك حقل واضح مثل cat.name أو cat.title بدّليه هون
+      final String name = cat.toString().trim();
+      if (name.isNotEmpty && !name.startsWith('Instance of')) {
+        mergedCategories.add(name);
       }
-    } catch (_) {
-      if (!mounted) return;
     }
-
-    final List<String> finalList = mergedCategories.toList();
-
-    setState(() {
-      _categories = finalList;
-      if (_selectedCategory == null || !_categories.contains(_selectedCategory)) {
-        _selectedCategory = _categories.isNotEmpty ? _categories.first : null;
-      }
-      _isLoadingCategories = false;
-    });
+  } catch (_) {
+    if (!mounted) return;
   }
+
+  final List<String> finalList = mergedCategories.toList();
+
+  setState(() {
+    _categories = finalList;
+    if (_selectedCategory == null || !_categories.contains(_selectedCategory)) {
+      _selectedCategory = _categories.isNotEmpty ? _categories.first : null;
+    }
+    _isLoadingCategories = false;
+  });
+}
 
   Future<void> _showAddCategoryDialog() async {
     _newCategoryController.clear();
@@ -239,21 +241,25 @@ class _AddBookPageState extends State<AddBookPage> {
     });
 
     try {
-      final String isbn = _isbnController.text.trim();
-      final int price = int.tryParse(_priceController.text.trim()) ?? 0;
+      final String isbnText = _isbnController.text.trim();
+      final String priceText = _priceController.text.trim();
       final int count = int.tryParse(_countController.text.trim()) ?? 1;
       final int pages = int.tryParse(_pagesController.text.trim()) ?? 0;
+      final String coverUrlText = _imageController.text.trim();
 
       final BookModel book = BookModel(
-        bookName: _titleController.text.trim(),
-        bookAuther: _authorController.text.trim(),
-        bookImage: _imageController.text.trim(),
-        category: _selectedCategory!,
-        price: price,
-        count: count,
+        id: 0,
+        title: _titleController.text.trim(),
+        author: _authorController.text.trim(),
+        isbn: isbnText.isEmpty ? null : isbnText,
+        categories: <dynamic>[_selectedCategory!],
+        price: priceText,
+        numberOfPages: pages,
+        totalQuantity: count,
+        availableQuantity: count,
         description: _descriptionController.text.trim(),
-        pages: pages,
-        id: '',
+        coverUrl: coverUrlText.isEmpty ? null : coverUrlText,
+        createdAt: DateTime.now().toIso8601String(),
       );
 
       // مكان ربط الـ API (مثلاً await addBook(book))
@@ -261,13 +267,15 @@ class _AddBookPageState extends State<AddBookPage> {
 
       if (!mounted) return;
 
+      final String categoryPreview = book.categories.join(', ');
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             _tr(
               context,
-              en: 'Book "${book.bookName}" (${book.category}) | ISBN: $isbn is ready to add',
-              ar: 'الكتاب "${book.bookName}" (${book.category}) | ISBN: $isbn جاهز للإضافة',
+              en: 'Book "${book.title}" ($categoryPreview) | ISBN: ${book.isbn ?? '-'} is ready to add',
+              ar: 'الكتاب "${book.title}" ($categoryPreview) | ISBN: ${book.isbn ?? '-'} جاهز للإضافة',
             ),
           ),
           duration: const Duration(seconds: 2),
@@ -596,7 +604,7 @@ class _AddBookPageState extends State<AddBookPage> {
                         )
                       : DropdownButtonFormField<String>(
                           key: ValueKey('${_categories.length}_$_selectedCategory'),
-                          value: _selectedCategory,
+                          initialValue: _selectedCategory,
                           dropdownColor: surfaceColor,
                           style: TextStyle(color: primaryTextColor),
                           decoration: _buildInputDecoration(

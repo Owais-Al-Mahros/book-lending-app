@@ -2,7 +2,7 @@ import 'package:dashboard/core/widgets/error_view.dart';
 import 'package:dashboard/features/orders/bloc/orders_bloc.dart';
 import 'package:dashboard/features/orders/bloc/orders_event.dart';
 import 'package:dashboard/features/orders/bloc/orders_state.dart';
-import 'package:dashboard/features/orders/ui/orders_details_view.dart';
+import 'package:dashboard/features/orders/ui/details/orders_details_view.dart';
 import 'package:dashboard/features/orders/ui/orders_list_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -48,6 +48,7 @@ class _OrdersPageState extends State<OrdersPage> {
                 return OrdersDetailsView(
                   order: order,
                   onBack: () => setState(() => _selectedOrderId = null),
+                  isUpdating: state.updatingOrderId == order.id,
                 );
               }
             case OrdersLoadStatus.failure:

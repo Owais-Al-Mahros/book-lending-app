@@ -17,6 +17,8 @@ class OrderItemModel {
     required this.returnedQuantity,
   });
 
+  double get totalPrice => price * quantity;
+  
   factory OrderItemModel.fromJson(Map<String, dynamic> json) {
     return OrderItemModel(
       id: json['id'] as int,

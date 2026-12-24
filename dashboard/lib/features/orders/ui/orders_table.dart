@@ -1,12 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:dashboard/core/theme/app_colors.dart';
 import 'package:dashboard/core/utils/formatters.dart';
-import 'package:dashboard/features/orders/bloc/orders_bloc.dart';
-import 'package:dashboard/features/orders/bloc/orders_event.dart';
 import 'package:dashboard/features/orders/data/order_model.dart';
-import 'package:dashboard/features/orders/data/order_status.dart';
+import 'package:dashboard/features/orders/ui/order_action_button.dart';
 import 'package:dashboard/features/orders/ui/status_badge.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 class OrdersTable extends StatelessWidget {
   final List<OrderModel> orders;
@@ -54,47 +51,12 @@ class OrdersTable extends StatelessWidget {
             DataCell(Text('${o.itemsCount}')),
             DataCell(Text('\$${o.total.toStringAsFixed(2)}')),
             DataCell(StatusBadge(status: o.status)),
-            DataCell(_cellAction(context, o)),
+            DataCell(
+              OrderActionButton(order: o, isUpdating: o.id == updatingOrderId),
+            ),
           ],
         );
       }).toList(),
-    );
-  }
-
-  OrderStatus? _nextStatus(OrderStatus status) => switch (status) {
-    OrderStatus.preparing => OrderStatus.sent,
-    OrderStatus.sent => OrderStatus.received,
-    _ => null,
-  };
-
-  Widget _cellAction(BuildContext context, OrderModel order) {
-    final nextStatus = _nextStatus(order.status);
-    final isLoading = order.id == updatingOrderId;
-    if (nextStatus == null) return Text('No Action');
-    return FilledButton(
-      style: FilledButton.styleFrom(backgroundColor: AppColors.slate),
-      onPressed: isLoading
-          ? null
-          : () => context.read<OrdersBloc>().add(
-              OrderStatusUpdateRequested(order.id, nextStatus),
-            ),
-      child: isLoading
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 15,
-                  height: 15,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.mist,
-                  ),
-                ),
-                SizedBox(width: 5),
-                Text('Updating...'),
-              ],
-            )
-          : Text('Mark as ${nextStatus.label.toLowerCase()}'),
     );
   }
 }

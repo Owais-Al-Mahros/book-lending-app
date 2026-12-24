@@ -11,10 +11,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class OrdersTable extends StatelessWidget {
   final List<OrderModel> orders;
   final int? updatingOrderId;
+  final ValueChanged<int> onOrderTap;
   const OrdersTable({
     super.key,
     required this.orders,
     required this.updatingOrderId,
+    required this.onOrderTap,
   });
 
   @override
@@ -37,7 +39,16 @@ class OrdersTable extends StatelessWidget {
       rows: orders.map((o) {
         return DataRow(
           cells: [
-            DataCell(Text('#${o.id}')),
+            DataCell(
+              Text(
+                '#${o.id}',
+                style: TextStyle(
+                  decoration: TextDecoration.underline,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onTap: () => onOrderTap(o.id),
+            ),
             DataCell(Text(o.costumerName)),
             DataCell(Text(formatDate(o.createdAt))),
             DataCell(Text('${o.itemsCount}')),

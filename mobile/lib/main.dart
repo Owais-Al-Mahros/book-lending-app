@@ -7,8 +7,9 @@ import 'package:mobile/features/books/bloc/book_bloc.dart';
 import 'package:mobile/features/books/data/book_repository.dart';
 import 'package:mobile/features/orders/data/order_repository.dart';
 import 'package:mobile/features/pages/login_page/my_widgets.dart';
-import 'package:mobile/features/pages/login_page/splash_screen.dart';
 import 'package:mobile/features/pages/profile_page/data/profile_edit_repository.dart';
+import 'package:mobile/features/search/bloc/search_bloc.dart';
+import 'package:mobile/features/pages/login_page/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +48,7 @@ class MyApp extends StatelessWidget {
         providers: [
           BlocProvider(create: (_) => AuthBloc(authRepository)),
           BlocProvider(create: (_) => BooksBloc(booksRepository)),
+          BlocProvider(create: (_) => SearchBloc(booksRepository)),
         ],
         child: MaterialApp(
           theme: ThemeData(scaffoldBackgroundColor: Colors.transparent),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/theme/app_theme.dart'; // عدّلي المسار إذا حطيتي الملف بمكان ثاني
 import 'package:mobile/features/pages/colors.dart';
 import 'package:mobile/features/pages/home_page/book_service.dart';
 import 'package:mobile/models/book.dart';
@@ -35,6 +36,7 @@ class _AddBookPageState extends State<AddBookPage> {
   List<String> _categories = List<String>.from(_defaultCategories);
   String? _selectedCategory = _defaultCategories.first;
   bool _isLoadingCategories = true;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -42,20 +44,49 @@ class _AddBookPageState extends State<AddBookPage> {
     _loadCategoriesFromBackend();
   }
 
+  String _tr(BuildContext context, {required String en, required String ar}) {
+    final bool isRtl = Directionality.of(context) == TextDirection.rtl;
+    return isRtl ? ar : en;
+  }
+
+  String _categoryLabel(BuildContext context, String category) {
+    final bool isRtl = Directionality.of(context) == TextDirection.rtl;
+    if (!isRtl) return category;
+
+    switch (category) {
+      case 'Novels':
+        return 'روايات';
+      case 'History':
+        return 'تاريخ';
+      case 'Programming':
+        return 'برمجة';
+      case 'Science':
+        return 'علوم';
+      case 'Self-Development':
+        return 'تطوير الذات';
+      default:
+        return category;
+    }
+  }
+
   Future<void> _loadCategoriesFromBackend() async {
-    final List<BookModel>? books = await getAllBooks();
-
-    if (!mounted) return;
-
     final Set<String> mergedCategories = Set<String>.from(_defaultCategories);
 
-    if (books != null && books.isNotEmpty) {
-      for (final BookModel book in books) {
-        final String category = book.category.trim();
-        if (category.isNotEmpty) {
-          mergedCategories.add(category);
+    try {
+      final List<BookModel>? books = await getAllBooks();
+
+      if (!mounted) return;
+
+      if (books != null && books.isNotEmpty) {
+        for (final BookModel book in books) {
+          final String category = book.category.trim();
+          if (category.isNotEmpty) {
+            mergedCategories.add(category);
+          }
         }
       }
+    } catch (_) {
+      if (!mounted) return;
     }
 
     final List<String> finalList = mergedCategories.toList();
@@ -73,24 +104,44 @@ class _AddBookPageState extends State<AddBookPage> {
     _newCategoryController.clear();
     String? errorText;
 
+    final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color primaryColor =
+        isDark ? AppTheme.darkAccent : MyColors.basicColor;
+    final Color onPrimaryColor =
+        isDark ? AppTheme.darkBackgroundTop : Colors.white;
+
     final String? createdCategory = await showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) {
         return StatefulBuilder(
           builder: (BuildContext context, StateSetter setDialogState) {
             return AlertDialog(
-              title: const Text('Add New Category'),
+              backgroundColor: theme.colorScheme.surface,
+              title: Text(
+                _tr(context, en: 'Add New Category', ar: 'إضافة تصنيف جديد'),
+                style: TextStyle(color: theme.colorScheme.onSurface),
+              ),
               content: TextField(
                 controller: _newCategoryController,
+                style: TextStyle(color: theme.colorScheme.onSurface),
                 decoration: InputDecoration(
-                  hintText: 'Enter category name',
+                  hintText: _tr(
+                    context,
+                    en: 'Enter category name',
+                    ar: 'أدخل اسم التصنيف',
+                  ),
                   errorText: errorText,
                 ),
                 onSubmitted: (_) {
                   final String trimmed = _newCategoryController.text.trim();
                   if (trimmed.isEmpty) {
                     setDialogState(() {
-                      errorText = 'Please enter a category name';
+                      errorText = _tr(
+                        context,
+                        en: 'Please enter a category name',
+                        ar: 'يرجى إدخال اسم التصنيف',
+                      );
                     });
                     return;
                   }
@@ -100,24 +151,31 @@ class _AddBookPageState extends State<AddBookPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
+                  child: Text(
+                    _tr(context, en: 'Cancel', ar: 'إلغاء'),
+                    style: TextStyle(color: primaryColor),
+                  ),
                 ),
                 ElevatedButton(
                   onPressed: () {
                     final String trimmed = _newCategoryController.text.trim();
                     if (trimmed.isEmpty) {
                       setDialogState(() {
-                        errorText = 'Please enter a category name';
+                        errorText = _tr(
+                          context,
+                          en: 'Please enter a category name',
+                          ar: 'يرجى إدخال اسم التصنيف',
+                        );
                       });
                       return;
                     }
                     Navigator.of(dialogContext).pop(trimmed);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: MyColors.basicColor,
-                    foregroundColor: Colors.white,
+                    backgroundColor: primaryColor,
+                    foregroundColor: onPrimaryColor,
                   ),
-                  child: const Text('Add'),
+                  child: Text(_tr(context, en: 'Add', ar: 'إضافة')),
                 ),
               ],
             );
@@ -159,90 +217,153 @@ class _AddBookPageState extends State<AddBookPage> {
     super.dispose();
   }
 
-  void _onAddBookPressed() {
+  Future<void> _onAddBookPressed() async {
+    if (_isSubmitting) return;
+
     final bool isValid = _formKey.currentState?.validate() ?? false;
     if (!isValid) return;
 
     if (_selectedCategory == null || _selectedCategory!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a category')),
+        SnackBar(
+          content: Text(
+            _tr(context, en: 'Please select a category', ar: 'يرجى اختيار تصنيف'),
+          ),
+        ),
       );
       return;
     }
 
-    final String isbn = _isbnController.text.trim();
-    final int price = int.tryParse(_priceController.text.trim()) ?? 0;
-    final int count = int.tryParse(_countController.text.trim()) ?? 1;
-    final int pages = int.tryParse(_pagesController.text.trim()) ?? 0;
+    setState(() {
+      _isSubmitting = true;
+    });
 
-    final BookModel book = BookModel(
-      bookName: _titleController.text.trim(),
-      bookAuther: _authorController.text.trim(),
-      bookImage: _imageController.text.trim(),
-      category: _selectedCategory!,
-      price: price,
-      count: count,
-      description: _descriptionController.text.trim(),
-      pages: pages,
-      id: '',
-    );
+    try {
+      final String isbn = _isbnController.text.trim();
+      final int price = int.tryParse(_priceController.text.trim()) ?? 0;
+      final int count = int.tryParse(_countController.text.trim()) ?? 1;
+      final int pages = int.tryParse(_pagesController.text.trim()) ?? 0;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Book "${book.bookName}" (${book.category}) | ISBN: $isbn is ready to add',
+      final BookModel book = BookModel(
+        bookName: _titleController.text.trim(),
+        bookAuther: _authorController.text.trim(),
+        bookImage: _imageController.text.trim(),
+        category: _selectedCategory!,
+        price: price,
+        count: count,
+        description: _descriptionController.text.trim(),
+        pages: pages,
+        id: '',
+      );
+
+      // مكان ربط الـ API (مثلاً await addBook(book))
+      await Future.delayed(const Duration(milliseconds: 500));
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _tr(
+              context,
+              en: 'Book "${book.bookName}" (${book.category}) | ISBN: $isbn is ready to add',
+              ar: 'الكتاب "${book.bookName}" (${book.category}) | ISBN: $isbn جاهز للإضافة',
+            ),
+          ),
+          duration: const Duration(seconds: 2),
         ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 
   InputDecoration _buildInputDecoration({
+    required BuildContext context,
     required String label,
     required String hint,
     required IconData prefixIcon,
   }) {
+    final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+
+    final Color fillColor =
+        isDark ? AppTheme.darkSurfaceElevated : Colors.white;
+    final Color borderColor =
+        isDark ? AppTheme.darkBorder : MyColors.color4;
+    final Color iconColor =
+        isDark ? AppTheme.darkAccent : MyColors.basicColor;
+    final Color hintColor =
+        isDark ? AppTheme.darkTextSecondary : MyColors.hintColor;
+    final Color labelColor =
+        isDark ? AppTheme.darkTextSecondary : MyColors.basicColor;
+    final Color errorColor = theme.colorScheme.error;
+
     return InputDecoration(
       labelText: label,
+      labelStyle: TextStyle(color: labelColor),
       hintText: hint,
-      hintStyle: const TextStyle(color: MyColors.hintColor),
-      prefixIcon: Icon(prefixIcon, color: MyColors.basicColor),
+      hintStyle: TextStyle(color: hintColor),
+      prefixIcon: Icon(prefixIcon, color: iconColor),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: fillColor,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: MyColors.color4),
+        borderSide: BorderSide(color: borderColor),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: MyColors.color4),
+        borderSide: BorderSide(color: borderColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: MyColors.basicColor, width: 1.5),
+        borderSide: BorderSide(color: iconColor, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: MyColors.color2),
+        borderSide: BorderSide(color: errorColor),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: MyColors.color2, width: 1.5),
+        borderSide: BorderSide(color: errorColor, width: 1.5),
       ),
     );
   }
 
-  Widget _buildIsbnCard() {
+  Widget _buildIsbnCard(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+
+    final Color cardColor = isDark
+        ? AppTheme.darkSurface.withValues(alpha: 0.95)
+        : Colors.white.withValues(alpha: 0.92);
+    final Color borderColor =
+        isDark ? AppTheme.darkBorder : MyColors.color4;
+    final Color accentColor =
+        isDark ? AppTheme.darkAccent : MyColors.basicColor;
+    final Color titleColor =
+        isDark ? AppTheme.darkTextPrimary : AppTheme.lightTextPrimary;
+    final Color iconBoxBg = isDark
+        ? AppTheme.darkSurfaceElevated
+        : MyColors.color3.withValues(alpha: 0.45);
+    final Color shadowColor = isDark
+        ? Colors.black.withValues(alpha: 0.25)
+        : Colors.black.withValues(alpha: 0.03);
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.92),
+        color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: MyColors.color4, width: 1.2),
+        border: Border.all(color: borderColor, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: shadowColor,
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -252,15 +373,15 @@ class _AddBookPageState extends State<AddBookPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
-              Icon(Icons.qr_code_2_rounded, size: 18, color: MyColors.basicColor),
-              SizedBox(width: 6),
+            children: [
+              Icon(Icons.qr_code_2_rounded, size: 18, color: accentColor),
+              const SizedBox(width: 6),
               Text(
                 'ISBN',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF22252A),
+                  color: titleColor,
                 ),
               ),
             ],
@@ -273,32 +394,41 @@ class _AddBookPageState extends State<AddBookPage> {
                 width: 42,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: MyColors.color3.withValues(alpha: 0.45),
+                  color: iconBoxBg,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: MyColors.color4),
+                  border: Border.all(color: borderColor),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.menu_book_rounded,
                   size: 20,
-                  color: MyColors.basicColor,
+                  color: accentColor,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: TextFormField(
-                  controller: _isbnController,
-                  keyboardType: TextInputType.number,
-                  decoration: _buildInputDecoration(
-                    label: 'ISBN Number',
-                    hint: 'e.g. 9789770940374',
-                    prefixIcon: Icons.tag_rounded,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: TextFormField(
+                    controller: _isbnController,
+                    keyboardType: TextInputType.number,
+                    style: TextStyle(color: titleColor),
+                    decoration: _buildInputDecoration(
+                      context: context,
+                      label: _tr(context, en: 'ISBN Number', ar: 'رقم ISBN'),
+                      hint: 'e.g. 9789770940374',
+                      prefixIcon: Icons.tag_rounded,
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return _tr(
+                          context,
+                          en: 'Please enter the ISBN number',
+                          ar: 'يرجى إدخال رقم ISBN',
+                        );
+                      }
+                      return null;
+                    },
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter the ISBN number';
-                    }
-                    return null;
-                  },
                 ),
               ),
             ],
@@ -310,24 +440,37 @@ class _AddBookPageState extends State<AddBookPage> {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final bool isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    final Color accentColor =
+        isDark ? AppTheme.darkAccent : MyColors.basicColor;
+    final Color primaryTextColor =
+        isDark ? AppTheme.darkTextPrimary : AppTheme.lightTextPrimary;
+    final Color surfaceColor =
+        isDark ? AppTheme.darkSurface : Colors.white;
+    final Color buttonTextColor =
+        isDark ? AppTheme.darkBackgroundTop : Colors.white;
+
     final List<DropdownMenuItem<String>> dropdownItems = [
       ..._categories.map(
         (category) => DropdownMenuItem<String>(
           value: category,
-          child: Text(category),
+          child: Text(_categoryLabel(context, category)),
         ),
       ),
-      const DropdownMenuItem<String>(
+      DropdownMenuItem<String>(
         value: _addNewCategoryValue,
         child: Row(
           children: [
-            Icon(Icons.add, size: 18, color: MyColors.basicColor),
-            SizedBox(width: 6),
+            Icon(Icons.add, size: 18, color: accentColor),
+            const SizedBox(width: 6),
             Text(
-              'Add new category',
+              _tr(context, en: 'Add new category', ar: 'إضافة تصنيف جديد'),
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: MyColors.basicColor,
+                color: accentColor,
               ),
             ),
           ],
@@ -339,11 +482,11 @@ class _AddBookPageState extends State<AddBookPage> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [MyColors.color4, MyColors.color3, MyColors.color1],
+            colors: AppTheme.pageGradientColors(context),
           ),
         ),
         child: SafeArea(
@@ -367,41 +510,51 @@ class _AddBookPageState extends State<AddBookPage> {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: surfaceColor,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
-                            Icons.chevron_left,
-                            color: Color(0xFF22252A),
+                          child: Icon(
+                            isRtl ? Icons.chevron_right : Icons.chevron_left,
+                            color: primaryTextColor,
                           ),
                         ),
                       ),
                       const SizedBox(width: 14),
-                      const Text(
-                        'Add a New Book',
+                      Text(
+                        _tr(context, en: 'Add a New Book', ar: 'إضافة كتاب جديد'),
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF22252A),
+                          color: primaryTextColor,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 18),
 
-                  _buildIsbnCard(),
+                  _buildIsbnCard(context),
                   const SizedBox(height: 14),
 
                   TextFormField(
                     controller: _titleController,
+                    style: TextStyle(color: primaryTextColor),
                     decoration: _buildInputDecoration(
-                      label: 'Book Title',
-                      hint: 'Enter book title',
+                      context: context,
+                      label: _tr(context, en: 'Book Title', ar: 'عنوان الكتاب'),
+                      hint: _tr(
+                        context,
+                        en: 'Enter book title',
+                        ar: 'أدخل عنوان الكتاب',
+                      ),
                       prefixIcon: Icons.menu_book_rounded,
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Please enter the book title';
+                        return _tr(
+                          context,
+                          en: 'Please enter the book title',
+                          ar: 'يرجى إدخال عنوان الكتاب',
+                        );
                       }
                       return null;
                     },
@@ -410,14 +563,24 @@ class _AddBookPageState extends State<AddBookPage> {
 
                   TextFormField(
                     controller: _authorController,
+                    style: TextStyle(color: primaryTextColor),
                     decoration: _buildInputDecoration(
-                      label: 'Author',
-                      hint: 'Enter author name',
+                      context: context,
+                      label: _tr(context, en: 'Author', ar: 'المؤلف'),
+                      hint: _tr(
+                        context,
+                        en: 'Enter author name',
+                        ar: 'أدخل اسم المؤلف',
+                      ),
                       prefixIcon: Icons.person_outline_rounded,
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Please enter the author name';
+                        return _tr(
+                          context,
+                          en: 'Please enter the author name',
+                          ar: 'يرجى إدخال اسم المؤلف',
+                        );
                       }
                       return null;
                     },
@@ -425,18 +588,25 @@ class _AddBookPageState extends State<AddBookPage> {
                   const SizedBox(height: 14),
 
                   _isLoadingCategories
-                      ? const Center(
+                      ? Center(
                           child: Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12),
-                            child: CircularProgressIndicator(),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: CircularProgressIndicator(color: accentColor),
                           ),
                         )
                       : DropdownButtonFormField<String>(
-                          key: ValueKey(_categories.length),
+                          key: ValueKey('${_categories.length}_$_selectedCategory'),
                           value: _selectedCategory,
+                          dropdownColor: surfaceColor,
+                          style: TextStyle(color: primaryTextColor),
                           decoration: _buildInputDecoration(
-                            label: 'Category',
-                            hint: 'Select category',
+                            context: context,
+                            label: _tr(context, en: 'Category', ar: 'التصنيف'),
+                            hint: _tr(
+                              context,
+                              en: 'Select category',
+                              ar: 'اختر التصنيف',
+                            ),
                             prefixIcon: Icons.category_outlined,
                           ),
                           items: dropdownItems,
@@ -454,76 +624,119 @@ class _AddBookPageState extends State<AddBookPage> {
                             if (value == null ||
                                 value.trim().isEmpty ||
                                 value == _addNewCategoryValue) {
-                              return 'Please select a category';
+                              return _tr(
+                                context,
+                                en: 'Please select a category',
+                                ar: 'يرجى اختيار تصنيف',
+                              );
                             }
                             return null;
                           },
                         ),
                   const SizedBox(height: 14),
 
-                  TextFormField(
-                    controller: _priceController,
-                    keyboardType: TextInputType.number,
-                    decoration: _buildInputDecoration(
-                      label: 'Price (SYP)',
-                      hint: 'e.g. 150',
-                      prefixIcon: Icons.payments_outlined,
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: TextFormField(
+                      controller: _priceController,
+                      keyboardType: TextInputType.number,
+                      style: TextStyle(color: primaryTextColor),
+                      decoration: _buildInputDecoration(
+                        context: context,
+                        label: _tr(context, en: 'Price (SYP)', ar: 'السعر (ل.س)'),
+                        hint: 'e.g. 150',
+                        prefixIcon: Icons.payments_outlined,
+                      ),
+                      validator: (value) {
+                        final String text = value?.trim() ?? '';
+                        if (text.isEmpty) {
+                          return _tr(
+                            context,
+                            en: 'Please enter the price',
+                            ar: 'يرجى إدخال السعر',
+                          );
+                        }
+                        final int? parsed = int.tryParse(text);
+                        if (parsed == null || parsed <= 0) {
+                          return _tr(
+                            context,
+                            en: 'Price must be greater than 0',
+                            ar: 'يجب أن يكون السعر أكبر من 0',
+                          );
+                        }
+                        return null;
+                      },
                     ),
-                    validator: (value) {
-                      final String text = value?.trim() ?? '';
-                      if (text.isEmpty) {
-                        return 'Please enter the price';
-                      }
-                      final int? parsed = int.tryParse(text);
-                      if (parsed == null || parsed <= 0) {
-                        return 'Please enter a valid number';
-                      }
-                      return null;
-                    },
                   ),
                   const SizedBox(height: 14),
 
                   Row(
                     children: [
                       Expanded(
-                        child: TextFormField(
-                          controller: _countController,
-                          keyboardType: TextInputType.number,
-                          decoration: _buildInputDecoration(
-                            label: 'Copies Count',
-                            hint: '1',
-                            prefixIcon: Icons.format_list_numbered,
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: TextFormField(
+                            controller: _countController,
+                            keyboardType: TextInputType.number,
+                            style: TextStyle(color: primaryTextColor),
+                            decoration: _buildInputDecoration(
+                              context: context,
+                              label: _tr(
+                                context,
+                                en: 'Copies Count',
+                                ar: 'عدد النسخ',
+                              ),
+                              hint: '1',
+                              prefixIcon: Icons.format_list_numbered,
+                            ),
+                            validator: (value) {
+                              final String text = value?.trim() ?? '';
+                              if (text.isEmpty) {
+                                return _tr(context, en: 'Required', ar: 'مطلوب');
+                              }
+                              final int? parsed = int.tryParse(text);
+                              if (parsed == null || parsed <= 0) {
+                                return _tr(
+                                  context,
+                                  en: 'Must be > 0',
+                                  ar: 'أكبر من 0',
+                                );
+                              }
+                              return null;
+                            },
                           ),
-                          validator: (value) {
-                            final String text = value?.trim() ?? '';
-                            if (text.isEmpty) return 'Required';
-                            final int? parsed = int.tryParse(text);
-                            if (parsed == null || parsed <= 0) {
-                              return 'Invalid';
-                            }
-                            return null;
-                          },
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: TextFormField(
-                          controller: _pagesController,
-                          keyboardType: TextInputType.number,
-                          decoration: _buildInputDecoration(
-                            label: 'Pages',
-                            hint: 'e.g. 250',
-                            prefixIcon: Icons.auto_stories_outlined,
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: TextFormField(
+                            controller: _pagesController,
+                            keyboardType: TextInputType.number,
+                            style: TextStyle(color: primaryTextColor),
+                            decoration: _buildInputDecoration(
+                              context: context,
+                              label: _tr(context, en: 'Pages', ar: 'الصفحات'),
+                              hint: 'e.g. 250',
+                              prefixIcon: Icons.auto_stories_outlined,
+                            ),
+                            validator: (value) {
+                              final String text = value?.trim() ?? '';
+                              if (text.isEmpty) {
+                                return _tr(context, en: 'Required', ar: 'مطلوب');
+                              }
+                              final int? parsed = int.tryParse(text);
+                              if (parsed == null || parsed <= 0) {
+                                return _tr(
+                                  context,
+                                  en: 'Pages must be greater than 0',
+                                  ar: 'يجب أن يكون أكبر من 0',
+                                );
+                              }
+                              return null;
+                            },
                           ),
-                          validator: (value) {
-                            final String text = value?.trim() ?? '';
-                            if (text.isEmpty) return 'Required';
-                            final int? parsed = int.tryParse(text);
-                            if (parsed == null || parsed <= 0) {
-                              return 'Invalid';
-                            }
-                            return null;
-                          },
                         ),
                       ),
                     ],
@@ -533,20 +746,39 @@ class _AddBookPageState extends State<AddBookPage> {
                   TextFormField(
                     controller: _descriptionController,
                     maxLines: 3,
+                    style: TextStyle(color: primaryTextColor),
                     decoration: _buildInputDecoration(
-                      label: 'Description (Optional)',
-                      hint: 'Short summary about the book...',
+                      context: context,
+                      label: _tr(
+                        context,
+                        en: 'Description (Optional)',
+                        ar: 'الوصف (اختياري)',
+                      ),
+                      hint: _tr(
+                        context,
+                        en: 'Short summary about the book...',
+                        ar: 'ملخص قصير عن الكتاب...',
+                      ),
                       prefixIcon: Icons.description_outlined,
                     ),
                   ),
                   const SizedBox(height: 14),
 
-                  TextFormField(
-                    controller: _imageController,
-                    decoration: _buildInputDecoration(
-                      label: 'Cover Image URL (Optional)',
-                      hint: 'https://...',
-                      prefixIcon: Icons.image_outlined,
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: TextFormField(
+                      controller: _imageController,
+                      style: TextStyle(color: primaryTextColor),
+                      decoration: _buildInputDecoration(
+                        context: context,
+                        label: _tr(
+                          context,
+                          en: 'Cover Image URL (Optional)',
+                          ar: 'رابط صورة الغلاف (اختياري)',
+                        ),
+                        hint: 'https://...',
+                        prefixIcon: Icons.image_outlined,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -554,23 +786,32 @@ class _AddBookPageState extends State<AddBookPage> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: _onAddBookPressed,
+                      onPressed: _isSubmitting ? null : _onAddBookPressed,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: MyColors.basicColor,
-                        foregroundColor: Colors.white,
+                        backgroundColor: accentColor,
+                        foregroundColor: buttonTextColor,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 15),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      child: const Text(
-                        'Add Book',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      child: _isSubmitting
+                          ? SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: buttonTextColor,
+                              ),
+                            )
+                          : Text(
+                              _tr(context, en: 'Add Book', ar: 'إضافة كتاب'),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                     ),
                   ),
                 ],

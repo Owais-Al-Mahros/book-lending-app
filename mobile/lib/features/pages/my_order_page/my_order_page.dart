@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mobile/core/network/api_exception.dart';
 import 'package:mobile/core/utils/categories_filter.dart';
 import 'package:mobile/core/utils/error_view.dart';
+import 'package:mobile/features/cart/data/checkout_repository.dart';
+import 'package:mobile/features/cart/ui/payment_page.dart';
 import 'package:mobile/features/orders/bloc/order_bloc.dart';
 import 'package:mobile/features/orders/bloc/order_event.dart';
 import 'package:mobile/features/orders/bloc/order_state.dart';
+import 'package:mobile/features/orders/data/order_repository.dart';
 import 'package:mobile/features/pages/colors.dart';
 import 'package:mobile/features/pages/my_order_page/order_card.dart';
 import 'package:mobile/models/book.dart';
@@ -20,12 +24,13 @@ class MyOrderPage extends StatefulWidget {
 class _MyOrderPageState extends State<MyOrderPage> {
   List<BookModel> books = [];
   int selectedCategories = 0;
-  final categories = ["All", "Pending", "Shipped", "Received"];
+  final categories = ["All", "Pending", "Shipped", "Received","Cancelled"];
   final _filterStatuses = [
     null,
     OrderStatus.pending,
     OrderStatus.shipped,
     OrderStatus.received,
+    OrderStatus.cancelled,
   ];
 
   @override
@@ -37,7 +42,94 @@ class _MyOrderPageState extends State<MyOrderPage> {
   List<OrderModel> _applyFilter(List<OrderModel> orders) {
     final status = _filterStatuses[selectedCategories];
     if (status == null) return orders;
-    return orders.where((o) => o.status == status).toList();
+    return orders.where((o) {
+      // فلتر Pending بيعرض كمان الطلبات اللي لسا ما اندفعت
+      if (status == OrderStatus.pending && o.status == OrderStatus.unpaid) {
+        return true;
+      }
+      return o.status == status;
+    }).toList();
+  }
+
+  // بيفتح نفس صفحة الدفع، وبيحدّث القائمة لما يرجع
+  Future<void> _payOrder(OrderModel order) async {
+    final bloc = context.read<OrdersBloc>();
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PaymentPage(
+          order: PlacedOrder(id: order.orderId, totalPrice: order.totalPrice),
+          items: order.unpaidItems,
+          address: order.address,
+        ),
+      ),
+    );
+    if (mounted) bloc.add(const OrdersRequested());
+  }
+
+  Future<void> _cancelOrder(OrderModel order) => _confirmAndRun(
+        title: 'Cancel order #${order.orderId}?',
+        content: order.status == OrderStatus.unpaid
+            ? 'Your reserved books will be released.'
+            : 'Your books will be released and your payment refunded.',
+        button: 'Cancel order',
+        success: 'Order cancelled.',
+        action: (repository) => repository.cancelOrder(order.orderId),
+      );
+
+  Future<void> _returnOrder(OrderModel order) => _confirmAndRun(
+        title: 'Return order #${order.orderId}?',
+        content: 'All the books in this order will be marked as returned.',
+        button: 'Return books',
+        success: 'Books returned.',
+        action: (repository) => repository.returnOrder(order),
+      );
+
+  // بيسأل المستخدم، بينفذ الطلب عالباك إند، وبيحدّث القائمة
+  Future<void> _confirmAndRun({
+    required String title,
+    required String content,
+    required String button,
+    required String success,
+    required Future<void> Function(OrderRepository) action,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: Text(title),
+        content: Text(content),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(
+              'Keep it',
+              style: TextStyle(color: MyColors.basicColor),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(button, style: const TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final bloc = context.read<OrdersBloc>();
+    String message = success;
+    try {
+      await action(context.read<OrderRepository>());
+    } on ApiException catch (e) {
+      message = e.message;
+    } catch (_) {
+      message = 'Unexpected error occurred. Please try again.';
+    }
+
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    if (mounted) bloc.add(const OrdersRequested());
   }
 
   @override
@@ -80,8 +172,8 @@ class _MyOrderPageState extends State<MyOrderPage> {
                         return ErrorView(
                           message: state.message,
                           onRetry: () => context.read<OrdersBloc>().add(
-                            const OrdersRequested(),
-                          ),
+                                const OrdersRequested(),
+                              ),
                         );
                       }
                       if (state is OrdersSuccess) {
@@ -93,7 +185,18 @@ class _MyOrderPageState extends State<MyOrderPage> {
                           itemCount: orders.length,
                           separatorBuilder: (_, __) =>
                               const SizedBox(height: 10),
-                          itemBuilder: (_, i) => OrderCard(order: orders[i]),
+                          itemBuilder: (_, i) => OrderCard(
+                            order: orders[i],
+                            onPay: orders[i].canPay
+                                ? () => _payOrder(orders[i])
+                                : null,
+                            onCancel: orders[i].canCancel
+                                ? () => _cancelOrder(orders[i])
+                                : null,
+                            onReturn: orders[i].canReturn
+                                ? () => _returnOrder(orders[i])
+                                : null,
+                          ),
                         );
                       }
                       return const SizedBox.shrink();

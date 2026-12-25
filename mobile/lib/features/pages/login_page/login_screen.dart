@@ -8,6 +8,7 @@ import 'package:mobile/features/pages/home_page/nav_bar_page.dart';
 import 'package:mobile/features/pages/login_page/my_widgets.dart';
 import 'package:mobile/features/pages/login_page/sign_up_page.dart';
 import 'package:mobile/core/utils/validators.dart';
+import 'package:mobile/features/pages/login_page/forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -48,6 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
       listener: (context, state) {
         if (ModalRoute.of(context)?.isCurrent != true) return;
         if (state is AuthFailure) {
+          ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(state.message)));
         } else if (state is AuthSuccess) {
@@ -190,7 +192,32 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                           ),
                           TextButton(
-                            onPressed: () {},
+                            onPressed: isLoading
+                                ? null
+                                : () {
+                                    final text =
+                                        _identifierController.text.trim();
+                                    if (text.isEmpty ||
+                                        !Validators.isEmail(text)) {
+                                      ScaffoldMessenger.of(context)
+                                          .clearSnackBars();
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Password reset is available for email addresses only. Enter a valid email first.',
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => ForgotPasswordScreen(initialEmail: text),
+                                      ),
+                                    );
+                                  },
                             child: Text(
                               'Forgot Password?',
                               style: TextStyle(

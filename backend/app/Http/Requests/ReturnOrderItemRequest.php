@@ -17,7 +17,7 @@ class ReturnOrderItemRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'quantity' => 'required|integer|min:1|max:5',
+            'quantity' => 'required|integer|min:1',
         ];
     }
 }

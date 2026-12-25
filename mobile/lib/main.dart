@@ -46,8 +46,8 @@ class MyApp extends StatelessWidget {
         RepositoryProvider<OrderRepository>(
           create: (_) => const MockOrderRepository(),
         ),
-        RepositoryProvider<ProfileEditRepository>(
-          create: (_) => MockProfileEditRepository(),
+        RepositoryProvider<OrderRepository>(
+          create: (_) => ApiOrderRepository(ApiClient()),
         ),
         RepositoryProvider<CheckoutRepository>(
           create: (_) => CheckoutRepository(ApiClient()),

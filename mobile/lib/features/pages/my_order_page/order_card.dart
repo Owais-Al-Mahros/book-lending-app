@@ -5,7 +5,16 @@ import 'package:intl/intl.dart';
 
 class OrderCard extends StatelessWidget {
   final OrderModel order;
-  const OrderCard({super.key, required this.order});
+  final VoidCallback? onCancel; // null يعني ما في زر إلغاء
+  final VoidCallback? onReturn; // null يعني ما في زر إرجاع
+  final VoidCallback? onPay; // null يعني ما في زر دفع
+  const OrderCard({
+    super.key,
+    required this.order,
+    this.onPay,
+    this.onCancel,
+    this.onReturn,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -43,8 +52,8 @@ class OrderCard extends StatelessWidget {
                   color: order.status == OrderStatus.pending
                       ? MyColors.color1
                       : order.status == OrderStatus.shipped
-                      ? MyColors.color2
-                      : MyColors.basicColor,
+                          ? MyColors.color2
+                          : MyColors.basicColor,
                   borderRadius: BorderRadius.circular(20),
                   border: order.status == OrderStatus.shipped
                       ? Border.all(color: MyColors.color4)
@@ -53,8 +62,7 @@ class OrderCard extends StatelessWidget {
                 child: Text(
                   order.status.label,
                   style: TextStyle(
-                    color:
-                        order.status == OrderStatus.shipped ||
+                    color: order.status == OrderStatus.shipped ||
                             order.status == OrderStatus.pending
                         ? Colors.black
                         : Colors.white,
@@ -88,14 +96,45 @@ class OrderCard extends StatelessWidget {
             }),
           ),
           SizedBox(height: 10),
-          Text(
-            'Return By : ${_formatDate(order.endDate)}',
-            style: TextStyle(color: MyColors.hintColor, fontSize: 12),
+          Row(
+            children: [
+              Text(
+                order.isOverdue
+                    ? 'Overdue : ${_formatDate(order.endDate)}'
+                    : 'Return By : ${_formatDate(order.endDate)}',
+                style: TextStyle(
+                  color: order.isOverdue ? Colors.red : MyColors.hintColor,
+                  fontSize: 12,
+                ),
+              ),
+              const Spacer(),
+              if (onPay != null)
+                _actionButton('Pay now', MyColors.basicColor, onPay!),
+              if (onCancel != null)
+                _actionButton('Cancel order', Colors.red, onCancel!),
+              if (onReturn != null)
+                _actionButton('Return books', MyColors.basicColor, onReturn!),
+            ],
           ),
         ],
       ),
     );
   }
+
+  Widget _actionButton(String text, Color color, VoidCallback onTap) => InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text(
+            text,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      );
 }
 
 String _formatDate(DateTime? date) {
@@ -112,6 +151,7 @@ int _getProgress(OrderModel order) {
       return 2;
 
     case OrderStatus.received:
+    case OrderStatus.returned:
       return 3;
 
     default:

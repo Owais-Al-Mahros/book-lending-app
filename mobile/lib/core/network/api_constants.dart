@@ -17,4 +17,6 @@ class ApiConstants {
   static const String addEmail = '/addEmail';
   static const String books = '/books';
   static const String categories = '/categories';
+  static const String forgotPassword = '/forgot-password';
+  static const String resetPassword = '/reset-password';
 }

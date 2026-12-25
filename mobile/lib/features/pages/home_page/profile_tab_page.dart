@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:mobile/features/profile_page/ui/logout_button.dart';
+import 'package:mobile/features/pages/profile_page/ui/logout_button.dart';
 import 'package:mobile/models/user.dart';
-import 'package:mobile/features/profile_page/ui/profile_page.dart';
+import 'package:mobile/features/pages/profile_page/ui/profile_page.dart';
 
 // الصفحة الرئيسية التي تستقبل كائن User
 class ProfileTabPage extends StatelessWidget {
@@ -43,7 +43,7 @@ class ProfileTabPage extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                subtitle: Text(user.phone),
+                subtitle: Text(user.phone ?? ''),
               ),
             ),
             const SizedBox(height: 24),

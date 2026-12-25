@@ -14,7 +14,7 @@ class BookSeeder extends Seeder
             [
                 'title' => 'Harry Potter',
                 'author' => 'J. K. Rowling',
-                'price' => 15.5,
+                'price' => 1.50,
                 'number_of_pages' => 320,
                 'total_quantity' => 5,
                 'description' => 'A young wizard discovers his magical heritage.',
@@ -23,7 +23,7 @@ class BookSeeder extends Seeder
             [
                 'title' => 'Clean Code',
                 'author' => 'Robert Martin',
-                'price' => 30,
+                'price' => 2.00,
                 'number_of_pages' => 200,
                 'total_quantity' => 3,
                 'description' => 'A handbook of agile software craftsmanship.',
@@ -32,7 +32,7 @@ class BookSeeder extends Seeder
             [
                 'title' => 'The Hobbit',
                 'author' => 'J. R. R. Tolkien',
-                'price' => 12,
+                'price' => 1.00,
                 'number_of_pages' => 215,
                 'total_quantity' => 4,
                 'description' => 'A hobbit goes on an unexpected journey.',

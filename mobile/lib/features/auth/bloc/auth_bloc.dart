@@ -13,18 +13,21 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<RegisterSubmitted>(_onRegister);
     on<AuthCheckRequested>(_onAuthCheckRequested);
     on<LogoutRequested>(_onLogout);
+    on<AuthUserUpdate>((event, emit) => emit(AuthSuccess(event.user)));
   }
 
   Future<void> _onLogin(LoginSubmitted event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
     try {
       final authResponse = await _authRepository.login(
-        phone: event.phone,
+        identifier: event.identifier,
         password: event.password,
       );
       emit(AuthSuccess(authResponse.user));
     } on ApiException catch (e) {
       emit(AuthFailure(e.message));
+    } catch (_) {
+      emit(const AuthFailure('Unexpected error occurred. Please try again.'));
     }
   }
 
@@ -37,6 +40,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final authResponse = await _authRepository.register(
         name: event.name,
         phone: event.phone,
+        email: event.email,
         password: event.password,
       );
       emit(AuthSuccess(authResponse.user));

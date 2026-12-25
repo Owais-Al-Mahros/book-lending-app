@@ -3,21 +3,16 @@ import 'package:equatable/equatable.dart';
 class User extends Equatable {
   final int id;
   final String name;
-  final String phone;
+  final String? phone;
   final String? email;
 
-  const User({
-    required this.id,
-    required this.name,
-    required this.phone,
-    this.email,
-  });
+  const User({required this.id, required this.name, this.phone, this.email});
 
-  factory User.fromJson(Map<String, dynamic> json) {
+  factory User.fromJSON(Map<String, dynamic> json) {
     return User(
       id: json['id'] as int,
       name: json['name'] as String,
-      phone: json['phone'].toString(),
+      phone: json['phone'] as String?,
       email: json['email'] as String?,
     );
   }

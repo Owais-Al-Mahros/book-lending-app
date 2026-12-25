@@ -5,8 +5,12 @@ import 'package:mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:mobile/features/auth/data/auth_repository.dart';
 import 'package:mobile/features/books/bloc/book_bloc.dart';
 import 'package:mobile/features/books/data/book_repository.dart';
+import 'package:mobile/features/cart/bloc/cart_cubit.dart';
+import 'package:mobile/features/cart/data/checkout_repository.dart';
+import 'package:mobile/features/orders/data/order_repository.dart';
 import 'package:mobile/features/pages/login_page/my_widgets.dart';
 import 'package:mobile/features/pages/login_page/splash_screen.dart';
+import 'package:mobile/features/pages/profile_page/data/profile_edit_repository.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +19,9 @@ void main() {
   final authRepository = AuthRepository(client);
   final booksRepository = BooksRepository(client);
 
-  runApp(MyApp(authRepository: authRepository, booksRepository: booksRepository,));
+  runApp(
+    MyApp(authRepository: authRepository, booksRepository: booksRepository),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -30,19 +36,31 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
+    return MultiRepositoryProvider(
       providers: [
-        BlocProvider(create: (_) => AuthBloc(authRepository)),
-        BlocProvider(create: (_) => BooksBloc(booksRepository)),
+        RepositoryProvider<OrderRepository>(
+          create: (_) => const MockOrderRepository(),
+        ),
+        RepositoryProvider<ProfileEditRepository>(
+          create: (_) => MockProfileEditRepository(),
+        ),
+        RepositoryProvider<CheckoutRepository>(
+          create: (_) => CheckoutRepository(ApiClient()),
+        ),
       ],
-
-      child: MaterialApp(
-        theme: ThemeData(scaffoldBackgroundColor: Colors.transparent),
-        builder: (context, child) => GradientBackground(child: child!),
-        title: 'Book Lending',
-        debugShowCheckedModeBanner: false,
-        //theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
-        home: const SplashScreen(),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => AuthBloc(authRepository)),
+          BlocProvider(create: (_) => BooksBloc(booksRepository)),
+          BlocProvider(create: (_) => CartCubit()),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(scaffoldBackgroundColor: Colors.transparent),
+          builder: (context, child) => GradientBackground(child: child!),
+          title: 'Book Lending',
+          debugShowCheckedModeBanner: false,
+          home: const SplashScreen(),
+        ),
       ),
     );
   }

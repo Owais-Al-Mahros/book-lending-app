@@ -6,8 +6,8 @@ import 'package:mobile/features/auth/bloc/auth_state.dart';
 import 'package:mobile/features/pages/colors.dart';
 import 'package:mobile/features/pages/home_page/nav_bar_page.dart';
 import 'package:mobile/features/pages/login_page/my_widgets.dart';
-import 'package:mobile/features/pages/home_page/profile_tab_page.dart';
 import 'package:mobile/core/utils/validators.dart';
+
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
 
@@ -18,6 +18,7 @@ class SignUpPage extends StatefulWidget {
 class _SignUpPageState extends State<SignUpPage> {
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -28,6 +29,7 @@ class _SignUpPageState extends State<SignUpPage> {
   void dispose() {
     _phoneController.dispose();
     _passwordController.dispose();
+    _emailController.dispose();
     _nameController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -35,10 +37,19 @@ class _SignUpPageState extends State<SignUpPage> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
+    final phone = _phoneController.text.trim();
+    final email = _emailController.text.trim();
+    if (phone.isEmpty && email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a phone number or an email')),
+      );
+      return;
+    }
     context.read<AuthBloc>().add(
       RegisterSubmitted(
         name: _nameController.text.trim(),
-        phone: _phoneController.text.trim(),
+        phone: phone,
+        email: email,
         password: _passwordController.text.trim(),
       ),
     );
@@ -111,11 +122,19 @@ class _SignUpPageState extends State<SignUpPage> {
                       ),
                       SizedBox(height: 20),
                       MyTextField(
-                        hint: "Phone number",
+                        hint: "Phone number (optional)",
                         icon: Icons.phone,
                         controller: _phoneController,
-                        validator: Validators.validatePhone,
+                        validator: Validators.validateOptionalPhone,
                         keyboardType: TextInputType.phone,
+                      ),
+                      SizedBox(height: 20),
+                      MyTextField(
+                        hint: "Email (optional)",
+                        icon: Icons.email,
+                        controller: _emailController,
+                        validator: Validators.validateOptionalEmail,
+                        keyboardType: TextInputType.emailAddress,
                       ),
                       SizedBox(height: 20),
                       MyTextField(
@@ -144,10 +163,11 @@ class _SignUpPageState extends State<SignUpPage> {
                         hint: "Confirm Password",
                         icon: Icons.lock_reset,
                         controller: _confirmPasswordController,
-                        validator: (value) => Validators.validateConfirmPassword(
-                          value,
-                          _passwordController.text,
-                        ),
+                        validator: (value) =>
+                            Validators.validateConfirmPassword(
+                              value,
+                              _passwordController.text,
+                            ),
                         obscure: _isPasswordVisible,
                         suffix: IconButton(
                           onPressed: () {
@@ -236,5 +256,3 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 }
-
-

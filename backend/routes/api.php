@@ -56,6 +56,7 @@ Route::middleware(['auth:sanctum', 'role:owner'])->group(function () {
     // Reports
     Route::get('/reports/top-books', [ReportController::class, 'topBooks']);
     Route::get('/reports/activity', [ReportController::class, 'activity']);
+    Route::get('/reports/summary', [ReportController::class, 'summary']);
 
     // Category management
     Route::post('/categories', [CategoryController::class, 'store']);

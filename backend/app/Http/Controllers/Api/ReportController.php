@@ -28,4 +28,9 @@ class ReportController extends Controller
 
         return ApiResponse::success($report, 'Borrowing activity report retrieved successfully.');
     }
+    public function summary(): JsonResponse
+{
+    $data = $this->reportService->summary();
+    return ApiResponse::success($data, 'Dashboard summary retrieved successfully.');
+}
 }

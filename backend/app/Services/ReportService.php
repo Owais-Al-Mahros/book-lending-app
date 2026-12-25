@@ -71,8 +71,8 @@ class ReportService
             ->groupBy('status')
             ->pluck('total', 'status'),
         'top_books' => $this->topBooks($from,$to),
-        'total_borrowed' => $this->borrowedItems($from, $to)->sum('order_items.quantity'),
-    ];
+        'total_borrowed' => (int) $this->borrowedItems($from, $to)->sum('order_items.quantity')
+           ];
     
 }
 }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/core/network/api_exception.dart';
+import 'package:mobile/features/cart/ui/map_picker_page.dart';
 import 'package:mobile/features/cart/bloc/cart_cubit.dart';
 import 'package:mobile/features/cart/data/checkout_repository.dart';
+import 'package:mobile/features/cart/ui/payment_page.dart';
 import 'package:mobile/features/pages/colors.dart';
 
 String _money(int cents) => '\$${(cents / 100).toStringAsFixed(2)}';
@@ -19,6 +21,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final _addressController = TextEditingController();
   bool _isLoading = false;
 
+  // بيفتح الخريطة، وبيحط العنوان المختار بنفس الحقل
+  Future<void> _pickLocation() async {
+    final result = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const MapPickerPage()),
+    );
+    if (result != null && mounted) _addressController.text = result;
+  }
+
   @override
   void dispose() {
     _addressController.dispose();
@@ -30,20 +40,24 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
     final cart = context.read<CartCubit>();
     final repository = context.read<CheckoutRepository>();
+    final items = cart.state;
+    final address = _addressController.text.trim();
     setState(() => _isLoading = true);
 
     try {
       final order = await repository.createOrder(
-        deliveryAddress: _addressController.text.trim(),
-        items: cart.state,
+        deliveryAddress: address,
+        items: items,
       );
-      if (mounted) {
-        setState(() => _isLoading = false);
-        await _showSuccess(order);
-      }
-      // السلة بتفضى بس بعد نجاح الطلب
+      // الطلب انعمل: منفضي السلة ومننتقل لصفحة الدفع
       cart.clear();
-      if (mounted) Navigator.of(context).pop();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) =>
+              PaymentPage(order: order, items: items, address: address),
+        ),
+      );
     } on ApiException catch (e) {
       _showError(e.message);
     } catch (_) {
@@ -58,29 +72,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
   }
-
-  Future<void> _showSuccess(PlacedOrder order) => showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: Colors.white,
-      icon: const Icon(
-        Icons.check_circle_outline,
-        size: 48,
-        color: MyColors.basicColor,
-      ),
-      title: Text('Order #${order.id} placed'),
-      content: Text(
-        'Total: \$${order.totalPrice}\nStatus: waiting for payment',
-        textAlign: TextAlign.center,
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('OK', style: TextStyle(color: MyColors.basicColor)),
-        ),
-      ],
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -143,22 +134,31 @@ class _CheckoutPageState extends State<CheckoutPage> {
               key: _formKey,
               child: TextFormField(
                 controller: _addressController,
+                readOnly: true, // ما في كتابة، الضغط بيفتح الخريطة
+                onTap: _pickLocation,
                 enabled: !_isLoading,
                 minLines: 2,
                 maxLines: 4,
                 maxLength: 500,
                 decoration: InputDecoration(
-                  hintText: 'City, street, building...',
+                  hintText: 'Choose your location on the map',
                   hintStyle: const TextStyle(color: MyColors.hintColor),
                   filled: true,
                   fillColor: Colors.white,
+                  suffixIcon: IconButton(
+                    onPressed: _pickLocation,
+                    icon: const Icon(
+                      Icons.map_outlined,
+                      color: MyColors.basicColor,
+                    ),
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
                     borderSide: BorderSide.none,
                   ),
                 ),
                 validator: (value) => (value ?? '').trim().isEmpty
-                    ? 'Enter your delivery address'
+                    ? 'Choose your location on the map'
                     : null,
               ),
             ),

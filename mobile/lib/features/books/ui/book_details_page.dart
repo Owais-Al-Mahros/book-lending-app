@@ -22,7 +22,14 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
-    final available = book.availableQuantity > 0;
+    final inCart = context
+        .watch<CartCubit>()
+        .state
+        .where((item) => item.book.id == book.id)
+        .fold(0, (sum, item) => sum + item.quantity);
+    // كم نسخة بعد فيني ضيف
+    final remaining = book.availableQuantity - inCart;
+    final available = remaining > 0;
     return Scaffold(
       bottomNavigationBar: SafeArea(
         child: Padding(
@@ -292,7 +299,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '${book.availableQuantity}/${book.totalQuantity}',
+                            '$remaining/${book.totalQuantity}',
                             style: const TextStyle(
                               color: MyColors.basicColor,
                               fontSize: 16,

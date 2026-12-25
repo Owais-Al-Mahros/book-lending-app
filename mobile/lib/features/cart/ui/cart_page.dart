@@ -118,17 +118,11 @@ class CartPage extends StatelessWidget {
                                           ),
                                         ),
                                       ),
-                                      InkWell(
-                                        onTap: () => cart.remove(book.id),
-                                        child: const Padding(
-                                          padding: EdgeInsets.all(7),
-                                          child: Icon(
+                                      IconButton(onPressed: (){cart.remove(book.id);}, icon: Icon(
                                             Icons.delete_outline,
                                             size: 22,
                                             color: Color(0xFFC0605E),
-                                          ),
-                                        ),
-                                      ),
+                                          )),
                                     ],
                                   ),
                                   Text(

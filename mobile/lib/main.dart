@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:mobile/core/network/api_client.dart';
 import 'package:mobile/features/auth/bloc/auth_bloc.dart';
+import 'package:mobile/features/auth/bloc/auth_state.dart';
 import 'package:mobile/features/auth/data/auth_repository.dart';
+import 'package:mobile/features/bloc/search_bloc.dart';
 import 'package:mobile/features/books/bloc/book_bloc.dart';
 import 'package:mobile/features/books/data/book_repository.dart';
 import 'package:mobile/features/cart/bloc/cart_cubit.dart';
 import 'package:mobile/features/cart/data/checkout_repository.dart';
 import 'package:mobile/features/orders/data/order_repository.dart';
 import 'package:mobile/features/pages/login_page/my_widgets.dart';
-import 'package:mobile/features/pages/login_page/splash_screen.dart';
 import 'package:mobile/features/pages/profile_page/data/profile_edit_repository.dart';
+import 'package:mobile/features/pages/login_page/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-
   final client = ApiClient();
   final authRepository = AuthRepository(client);
   final booksRepository = BooksRepository(client);
@@ -53,13 +55,22 @@ class MyApp extends StatelessWidget {
           BlocProvider(create: (_) => AuthBloc(authRepository)),
           BlocProvider(create: (_) => BooksBloc(booksRepository)),
           BlocProvider(create: (_) => CartCubit()),
+          BlocProvider(create: (_) => SearchBloc(booksRepository)),
         ],
-        child: MaterialApp(
-          theme: ThemeData(scaffoldBackgroundColor: Colors.transparent),
-          builder: (context, child) => GradientBackground(child: child!),
-          title: 'Book Lending',
-          debugShowCheckedModeBanner: false,
-          home: const SplashScreen(),
+        
+        child: BlocListener<AuthBloc, AuthState>(
+          listener: (context, state) {
+            if (state is AuthSuccess) {
+              context.read<CartCubit>().loadForUser(state.user.id);
+            }
+          },
+          child: MaterialApp(
+            theme: ThemeData(scaffoldBackgroundColor: Colors.transparent),
+            builder: (context, child) => GradientBackground(child: child!),
+            title: 'Book Lending',
+            debugShowCheckedModeBanner: false,
+            home: const SplashScreen(),
+          ),
         ),
       ),
     );

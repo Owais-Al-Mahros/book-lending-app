@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/models/book.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class CartItem {
   final BookModel book;
@@ -22,9 +25,61 @@ class CartItem {
 class CartCubit extends Cubit<List<CartItem>> {
   CartCubit() : super(const []);
 
+  int? _userId; // صاحب السلة الحالية
+
+  // كل مستخدم إله سلة محفوظة لحاله على الجهاز
+  static String _key(int userId) => 'cart_items_$userId';
+
+  /// بتنادى بعد تسجيل الدخول، وبترجّع سلة هالمستخدم.
+  Future<void> loadForUser(int userId) async {
+    if (_userId == userId) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_key(userId));
+    List<CartItem> items = const [];
+    if (saved != null) {
+      try {
+        items = [
+          for (final item in jsonDecode(saved) as List)
+            CartItem(
+              book: BookModel.fromMap(item['book']),
+              days: item['days'],
+              quantity: item['quantity'],
+            ),
+        ];
+      } catch (_) {
+        // البيانات المحفوظة خربانة، منبلّش بسلة فاضية
+      }
+    }
+
+    if (isClosed) return;
+    _userId = userId;
+    emit(items);
+  }
+
+  // بيشتغل لحاله مع كل تغيير بالسلة، وبيحفظها على الجهاز
+  @override
+  void onChange(Change<List<CartItem>> change) {
+    super.onChange(change);
+    final userId = _userId;
+    if (userId != null) _save(userId, change.nextState);
+  }
+
+  Future<void> _save(int userId, List<CartItem> items) async {
+    final data = jsonEncode([
+      for (final item in items)
+        {
+          'book': item.book.toMap(),
+          'days': item.days,
+          'quantity': item.quantity,
+        },
+    ]);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key(userId), data);
+  }
+
   // نفس حدود الباك إند
   static const maxDays = 14;
-  static const maxBooks = 10;
 
   int get count => state.fold(0, (sum, item) => sum + item.quantity);
   int get totalCents => state.fold(0, (sum, item) => sum + item.totalCents);
@@ -34,7 +89,6 @@ class CartCubit extends Cubit<List<CartItem>> {
     final index = state.indexWhere((item) => item.book.id == book.id);
     final inCart = index == -1 ? 0 : state[index].quantity;
 
-    if (count >= maxBooks) return 'You can borrow up to $maxBooks books';
     if (inCart >= book.availableQuantity) return 'No more copies available';
 
     if (index == -1) {
@@ -53,9 +107,7 @@ class CartCubit extends Cubit<List<CartItem>> {
   void changeQuantity(int bookId, int quantity) {
     _update(bookId, (item) {
       final newCount = count - item.quantity + quantity;
-      if (quantity < 1 ||
-          quantity > item.book.availableQuantity ||
-          newCount > maxBooks) {
+      if (quantity < 1 || quantity > item.book.availableQuantity) {
         return item;
       }
       return item.copyWith(quantity: quantity);

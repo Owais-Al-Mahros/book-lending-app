@@ -40,6 +40,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
+        RepositoryProvider<AuthRepository>.value(
+          value: authRepository,
+        ),
         RepositoryProvider<OrderRepository>(
           create: (_) => const MockOrderRepository(),
         ),

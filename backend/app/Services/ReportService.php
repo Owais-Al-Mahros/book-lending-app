@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\Book;
 use App\Enums\OrderStatus;
 use App\Models\OrderItem;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Database\Eloquent\Builder;
-
+use App\Models\Order;
 class ReportService
 {
     private function borrowedItems(string $from, string $to): Builder
@@ -55,4 +57,22 @@ class ReportService
             'daily' => $daily,
         ];
     }
+
+    public function summary(): array
+{
+        $from = now()->subDays(30)->toDateString();
+        $to   = now()->toDateString();
+    return [
+        'total_books' => Book::count(),
+        'total_users' => User::where('role', 'borrower')->count(),
+        'orders_by_status' => Order::query()
+            ->whereNot('status', OrderStatus::PendingPayment->value)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status'),
+        'top_books' => $this->topBooks($from,$to),
+        'total_borrowed' => (int) $this->borrowedItems($from, $to)->sum('order_items.quantity')
+           ];
+    
+}
 }

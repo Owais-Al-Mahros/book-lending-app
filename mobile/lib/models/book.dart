@@ -70,7 +70,7 @@ class BookModel {
     price: json["price"],
     numberOfPages: json["number_of_pages"],
     totalQuantity: json["total_quantity"],
-    availableQuantity: json["available_quantity"],
+    availableQuantity: json["orderable_quantity"] ?? json["available_quantity"],
     description: json["description"],
     coverUrl: json["cover_url"],
     createdAt: json["created_at"],

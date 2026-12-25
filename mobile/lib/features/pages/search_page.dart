@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mobile/features/bloc/search_bloc.dart';
+import 'package:mobile/features/bloc/search_event.dart';
+import 'package:mobile/features/bloc/search_state.dart';
+import 'package:mobile/features/books/ui/book_details_page.dart';
+import 'package:mobile/features/cart/bloc/cart_cubit.dart';
 import 'package:mobile/features/pages/colors.dart';
-import 'package:mobile/features/search/bloc/search_bloc.dart';
-import 'package:mobile/features/search/bloc/search_event.dart';
-import 'package:mobile/features/search/bloc/search_state.dart';
 import 'package:mobile/models/book.dart';
 import 'package:mobile/models/category.dart';
 
@@ -152,82 +154,6 @@ String? _extractCategoryName(dynamic raw) {
   }
 }
 
-class SearchBookItem {
-  final String title;
-  final String author;
-  final String category;
-  final int stock;
-  final int price;
-  final String? imageUrl;
-  final IconData fallbackIcon;
-  final Color badgeColor;
-
-  SearchBookItem({
-    required this.title,
-    required this.author,
-    required this.category,
-    required this.stock,
-    required this.price,
-    this.imageUrl,
-    required this.fallbackIcon,
-    required this.badgeColor,
-  });
-
-  factory SearchBookItem.fromBookModel(BookModel model, int index) {
-    final badgeColors = [
-      MyColors.color1,
-      MyColors.color4,
-      MyColors.basicColor,
-    ];
-
-    final icons = [
-      Icons.menu_book_rounded,
-      Icons.auto_stories_outlined,
-      Icons.account_balance,
-      Icons.science_outlined,
-      Icons.code_rounded,
-    ];
-
-    String primaryCategory = 'General';
-    for (final cat in model.categories) {
-      final clean = _extractCategoryName(cat);
-      if (clean != null) {
-        primaryCategory = clean;
-        break;
-      }
-    }
-
-    final int parsedPrice =
-        int.tryParse(model.price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-
-    final String? cover = model.coverUrl?.toString();
-
-    return SearchBookItem(
-      title: model.title.trim(),
-      author: model.author.trim(),
-      category: primaryCategory,
-      stock: model.availableQuantity,
-      price: parsedPrice,
-      imageUrl: cover,
-      fallbackIcon: icons[index % icons.length],
-      badgeColor: badgeColors[index % badgeColors.length],
-    );
-  }
-
-  static String formatPrice(int price) {
-    final str = price.toString();
-    final buffer = StringBuffer();
-    for (int i = 0; i < str.length; i++) {
-      final reverseIndex = str.length - i;
-      buffer.write(str[i]);
-      if (reverseIndex > 1 && reverseIndex % 3 == 1) {
-        buffer.write(',');
-      }
-    }
-    return buffer.toString();
-  }
-}
-
 class Search extends StatefulWidget {
   const Search({super.key});
 
@@ -314,11 +240,8 @@ class _SearchState extends State<Search> {
                 final selectedCategory =
                     state is SearchSuccess ? state.selectedCategory : null;
                 final books = state is SearchSuccess
-                    ? [
-                        for (int i = 0; i < state.results.length; i++)
-                          SearchBookItem.fromBookModel(state.results[i], i),
-                      ]
-                    : <SearchBookItem>[];
+                    ? state.results
+                    : <BookModel>[];
                 final hasSearchText = _searchController.text.isNotEmpty;
 
                 return Column(
@@ -513,7 +436,7 @@ class _SearchState extends State<Search> {
 
   Widget _buildBody(
     SearchState state,
-    List<SearchBookItem> books,
+    List<BookModel> books,
     Color secondaryTextColor,
   ) {
     if (state is SearchLoading || state is SearchInitial) {
@@ -557,7 +480,7 @@ class _SearchState extends State<Search> {
 }
 
 class _BookResultCard extends StatelessWidget {
-  final SearchBookItem book;
+  final BookModel book;
 
   const _BookResultCard({required this.book});
 
@@ -570,176 +493,180 @@ class _BookResultCard extends StatelessWidget {
     final secondaryTextColor =
         isDark ? const Color(0xFF94A3B8) : MyColors.hintColor;
 
-    final badgeColor = isDark
-        ? book.badgeColor.withValues(alpha: 0.28)
-        : book.badgeColor;
-    final isDarkBadge = badgeColor.computeLuminance() < 0.28;
-    final isAvailable = book.stock > 0;
-    final hasValidImage = book.imageUrl != null &&
-        book.imageUrl!.trim().isNotEmpty &&
-        (book.imageUrl!.startsWith('http://') ||
-            book.imageUrl!.startsWith('https://'));
+    // كم نسخة من هالكتاب بالسلة، وكم بعد فيني ضيف
+    final inCart = context
+        .watch<CartCubit>()
+        .state
+        .where((item) => item.book.id == book.id)
+        .fold(0, (sum, item) => sum + item.quantity);
+    final remaining = book.availableQuantity - inCart;
+    final isAvailable = remaining > 0;
+    final hasValidImage = book.coverUrl != null &&
+        book.coverUrl!.trim().isNotEmpty &&
+        (book.coverUrl!.startsWith('http://') ||
+            book.coverUrl!.startsWith('https://'));
 
     final displayTitle =
         book.title.isNotEmpty ? book.title : 'untitled_book'.tr(context);
     final displayAuthor =
         book.author.isNotEmpty ? book.author : 'unknown_author'.tr(context);
-    final priceLabel =
-        '${SearchBookItem.formatPrice(book.price)} ${'currency_syp'.tr(context)}';
+    final priceLabel = '\$${book.price}';
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: surfaceColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.03),
+    return InkWell(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => BookDetailsPage(book: book),
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: surfaceColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.03),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 68,
-            height: 82,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: badgeColor,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: hasValidImage
-                ? Image.network(
-                    book.imageUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Icon(
-                      book.fallbackIcon,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 68,
+              height: 82,
+              child: hasValidImage
+                  ? Image.network(
+                      book.coverUrl!,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.menu_book_rounded,
+                        size: 32,
+                        color: MyColors.hintColor,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.menu_book_rounded,
                       size: 32,
-                      color:
-                          isDarkBadge ? Colors.white : const Color(0xFF3F454B),
+                      color: MyColors.hintColor,
                     ),
-                  )
-                : Icon(
-                    book.fallbackIcon,
-                    size: 32,
-                    color: isDarkBadge ? Colors.white : const Color(0xFF3F454B),
-                  ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  displayTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: primaryTextColor,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  displayAuthor,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: secondaryTextColor,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isAvailable
-                            ? MyColors.color1
-                                .withValues(alpha: isDark ? 0.22 : 0.35)
-                            : (isDark ? Colors.white10 : MyColors.color4),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        isAvailable
-                            ? 'in_stock'.tr(
-                                context,
-                                params: {'count': '${book.stock}'},
-                              )
-                            : 'out_of_stock'.tr(context),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color:
-                              isAvailable ? primaryTextColor : secondaryTextColor,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      priceLabel,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: primaryTextColor,
-                        height: 1.25,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
             ),
-          ),
-          const SizedBox(width: 10),
-          ElevatedButton(
-            onPressed: isAvailable
-                ? () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'selected_to_borrow'.tr(
-                            context,
-                            params: {'title': displayTitle},
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    displayTitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: primaryTextColor,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    displayAuthor,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: secondaryTextColor,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isAvailable
+                              ? MyColors.color1
+                                  .withValues(alpha: isDark ? 0.22 : 0.35)
+                              : (isDark ? Colors.white10 : MyColors.color4),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          isAvailable
+                              ? 'in_stock'.tr(
+                                  context,
+                                  params: {'count': '$remaining'},
+                                )
+                              : 'out_of_stock'.tr(context),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color:
+                                isAvailable ? primaryTextColor : secondaryTextColor,
+                            height: 1.2,
                           ),
                         ),
-                        duration: const Duration(seconds: 1),
                       ),
-                    );
-                  }
-                : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: MyColors.basicColor,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor:
-                  isDark ? Colors.white12 : MyColors.color4,
-              disabledForegroundColor: secondaryTextColor,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                      Text(
+                        priceLabel,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: primaryTextColor,
+                          height: 1.25,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            child: Text(
-              isAvailable ? 'borrow'.tr(context) : 'unavailable'.tr(context),
-              style: const TextStyle(fontWeight: FontWeight.w700),
+            const SizedBox(width: 10),
+            ElevatedButton(
+              onPressed: isAvailable
+                  ? () {
+                      final error = context.read<CartCubit>().add(book);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            error ?? '"$displayTitle" added to cart',
+                          ),
+                          duration: const Duration(seconds: 1),
+                        ),
+                      );
+                    }
+                  : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: MyColors.basicColor,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor:
+                    isDark ? Colors.white12 : MyColors.color4,
+                disabledForegroundColor: secondaryTextColor,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: Text(
+                isAvailable ? 'borrow'.tr(context) : 'unavailable'.tr(context),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

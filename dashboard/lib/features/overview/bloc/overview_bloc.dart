@@ -1,0 +1,27 @@
+import 'package:dashboard/features/overview/bloc/overview_event.dart';
+import 'package:dashboard/features/overview/bloc/overview_state.dart';
+import 'package:dashboard/features/overview/data/stats_repository.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+class OverviewBloc extends Bloc<OverviewEvent, OverviewState> {
+  final StatsRepository _repo;
+
+  OverviewBloc(this._repo) : super(const OverviewInitial()) {
+    on<OverviewLoadRequested>(_onLoad);
+  }
+
+  Future<void> _onLoad(
+    OverviewLoadRequested event,
+    Emitter<OverviewState> emit,
+  ) async {
+    emit(OverviewLoading());
+    try {
+      final state = await _repo.getStats();
+      emit(OverviewSuccess(stats: state));
+    } catch (e) {
+      emit(OverviewFailure(message: _message(e)));
+    }
+  }
+
+  String _message(Object e) => e.toString().replaceFirst('Exception: ', '');
+}

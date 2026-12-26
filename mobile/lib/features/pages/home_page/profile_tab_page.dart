@@ -3,7 +3,6 @@ import 'package:mobile/features/pages/profile_page/ui/logout_button.dart';
 import 'package:mobile/models/user.dart';
 import 'package:mobile/features/pages/profile_page/ui/profile_page.dart';
 
-// الصفحة الرئيسية التي تستقبل كائن User
 class ProfileTabPage extends StatelessWidget {
   final User user;
 

@@ -6,7 +6,6 @@ import 'package:mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:mobile/features/auth/bloc/auth_event.dart';
 import 'package:mobile/features/auth/bloc/auth_state.dart';
 import 'package:mobile/features/pages/home_page/nav_bar_page.dart';
-import 'package:mobile/features/pages/home_page/profile_tab_page.dart';
 import 'package:mobile/features/pages/login_page/login_screen.dart';
 
 class SplashScreen extends StatefulWidget {

@@ -1,4 +1,9 @@
+import 'package:dashboard/core/network/api_client.dart';
+import 'package:dashboard/core/storage/token_storage.dart';
 import 'package:dashboard/core/theme/app_colors.dart';
+import 'package:dashboard/features/add_book/bloc/category_cubit.dart';
+import 'package:dashboard/features/add_book/data/add_book_repository.dart';
+import 'package:dashboard/features/add_book/ui/add_book_page.dart';
 import 'package:dashboard/features/orders/ui/orders_page.dart';
 import 'package:dashboard/features/overview/ui/overview_page.dart';
 import 'package:dashboard/features/shell/dashboard_sections.dart';
@@ -28,8 +33,13 @@ class DashboardShell extends StatelessWidget {
                   child: switch (section) {
                     DashboardSection.overview => const OverviewPage(),
                     DashboardSection.orders => const OrdersPage(),
-                    DashboardSection.addBook => const Center(
-                      child: Text('Add Book'),
+                    DashboardSection.addBook => BlocProvider(
+                      create: (_) => CategoriesCubit(
+                        AddBookRepository(
+                          ApiClient(tokenStorage: TokenStorage()),
+                        ),
+                      )..load(),
+                      child: const AddBookPage(),
                     ),
                   },
                 );

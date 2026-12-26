@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:mobile/features/bloc/search_bloc.dart';
-import 'package:mobile/features/bloc/search_event.dart';
-import 'package:mobile/features/bloc/search_state.dart';
+import 'package:mobile/features/search/bloc/search_bloc.dart';
+import 'package:mobile/features/search/bloc/search_event.dart';
+import 'package:mobile/features/search/bloc/search_state.dart';
 import 'package:mobile/features/books/ui/book_details_page.dart';
 import 'package:mobile/features/cart/bloc/cart_cubit.dart';
 import 'package:mobile/features/pages/colors.dart';
@@ -247,40 +247,15 @@ class _SearchState extends State<Search> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        MouseRegion(
-                          cursor: SystemMouseCursors.click,
-                          child: InkWell(
-                            onTap: () => _handleBackButton(context),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: surfaceColor,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: borderColor),
-                              ),
-                              child: Icon(
-                                textDirection == TextDirection.rtl
-                                    ? Icons.chevron_right
-                                    : Icons.chevron_left,
-                                color: primaryTextColor,
-                              ),
+                    Center(
+                      child: Text(
+                            'search'.tr(context),
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: primaryTextColor,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 14),
-                        Text(
-                          'search'.tr(context),
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: primaryTextColor,
-                          ),
-                        ),
-                      ],
                     ),
                     const SizedBox(height: 18),
                     Container(

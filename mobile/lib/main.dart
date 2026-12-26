@@ -5,7 +5,7 @@ import 'package:mobile/core/network/api_client.dart';
 import 'package:mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:mobile/features/auth/bloc/auth_state.dart';
 import 'package:mobile/features/auth/data/auth_repository.dart';
-import 'package:mobile/features/bloc/search_bloc.dart';
+import 'package:mobile/features/search/bloc/search_bloc.dart';
 import 'package:mobile/features/books/bloc/book_bloc.dart';
 import 'package:mobile/features/books/data/book_repository.dart';
 import 'package:mobile/features/forgot_password/data/forgot_password_repository.dart';

@@ -8,6 +8,7 @@ extension OrdersStatusStyle on OrderStatus {
     OrderStatus.preparing => AppColors.pink,
     OrderStatus.sent => AppColors.teal,
     OrderStatus.received => AppColors.slate,
+    OrderStatus.returned => AppColors.aqua,
     OrderStatus.cancelled => AppColors.sand,
     OrderStatus.unknown => AppColors.sand,
   };
@@ -17,7 +18,8 @@ extension OrdersStatusStyle on OrderStatus {
     OrderStatus.preparing => AppColors.preparingText,
     OrderStatus.sent => AppColors.sentText,
     OrderStatus.received => AppColors.mist,
+    OrderStatus.returned => AppColors.sentText,
     OrderStatus.cancelled => AppColors.cancelledText,
-    OrderStatus.unknown => AppColors.sand,
+    OrderStatus.unknown => AppColors.cancelledText,
   };
 }

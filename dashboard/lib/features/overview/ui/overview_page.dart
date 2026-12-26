@@ -26,58 +26,70 @@ class OverviewPage extends StatelessWidget {
                 context.read<OverviewBloc>().add(const OverviewLoadRequested()),
           ),
 
-          OverviewSuccess success => _content(success.stats),
+          OverviewSuccess success => _content(context, success.stats),
         };
       },
     );
   }
 
-  Widget _content(StatsModel state) {
+  Widget _content(BuildContext context, StatsModel stats) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Overview',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Overview',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.read<OverviewBloc>().add(
+                  const OverviewLoadRequested(),
+                ),
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('Refresh'),
+              ),
+            ],
           ),
-          const SizedBox(width: 24, height: 16),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: StatCard(
                   icon: Icons.menu_book_outlined,
                   label: 'Total Books',
-                  value: '${state.totalBooks}',
+                  value: '${stats.totalBooks}',
                 ),
               ),
-              const SizedBox(width: 24, height: 16),
+              const SizedBox(width: 24),
               Expanded(
                 child: StatCard(
                   icon: Icons.people_alt_outlined,
-                  label: 'Users',
-                  value: '${state.totalUsers}',
+                  label: 'Customers',
+                  value: '${stats.totalUsers}',
                 ),
               ),
-              const SizedBox(width: 24, height: 16),
+              const SizedBox(width: 24),
               Expanded(
                 child: StatCard(
                   icon: Icons.swap_horiz_outlined,
                   label: 'Total Borrowed',
-                  value: '${state.totalBorrowed}',
+                  value: '${stats.totalBorrowed}',
                 ),
               ),
             ],
           ),
-          const SizedBox(width: 24, height: 16),
+          const SizedBox(height: 16),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: TopBooksCard(books: state.topBooks)),
-              SizedBox(width: 24, height: 16),
+              Expanded(child: TopBooksCard(books: stats.topBooks)),
+              const SizedBox(width: 24),
               Expanded(
-                child: OrdersByStatusCard(orderStatus: state.ordersByStatus),
+                child: OrdersByStatusCard(orderStatus: stats.ordersByStatus),
               ),
             ],
           ),

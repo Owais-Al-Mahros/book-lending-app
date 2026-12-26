@@ -46,7 +46,7 @@ class OrdersTable extends StatelessWidget {
               ),
               onTap: () => onOrderTap(o.id),
             ),
-            DataCell(Text(o.costumerName)),
+            DataCell(Text(o.customerName)),
             DataCell(Text(formatDate(o.createdAt))),
             DataCell(Text('${o.itemsCount}')),
             DataCell(Text('\$${o.total.toStringAsFixed(2)}')),

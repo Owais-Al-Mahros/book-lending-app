@@ -14,6 +14,7 @@ class OrdersFilterBar extends StatelessWidget {
     ('Preparing', OrderStatus.preparing),
     ('Sent', OrderStatus.sent),
     ('Received', OrderStatus.received),
+    ('Returned', OrderStatus.returned),
     ('Cancelled', OrderStatus.cancelled),
   ];
 

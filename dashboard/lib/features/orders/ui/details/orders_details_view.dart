@@ -1,10 +1,11 @@
 import 'package:dashboard/core/theme/app_colors.dart';
 import 'package:dashboard/core/utils/formatters.dart';
 import 'package:dashboard/features/orders/data/order_model.dart';
-import 'package:dashboard/features/orders/ui/details/order_items_table.dart';
-import 'package:dashboard/features/orders/ui/order_action_button.dart';
+import 'package:dashboard/features/orders/data/payment_status.dart';
 import 'package:dashboard/features/orders/ui/details/order_info_card.dart';
+import 'package:dashboard/features/orders/ui/details/order_items_table.dart';
 import 'package:dashboard/features/orders/ui/details/order_progress_stepper.dart';
+import 'package:dashboard/features/orders/ui/order_action_button.dart';
 import 'package:dashboard/features/orders/ui/status_badge.dart';
 import 'package:flutter/material.dart';
 
@@ -12,23 +13,25 @@ class OrdersDetailsView extends StatelessWidget {
   final OrderModel order;
   final VoidCallback onBack;
   final bool isUpdating;
+
   const OrdersDetailsView({
     super.key,
     required this.order,
     required this.onBack,
     required this.isUpdating,
   });
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.all(24),
+      padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TextButton.icon(
-            icon: Icon(Icons.arrow_back, color: AppColors.ink),
+            icon: const Icon(Icons.arrow_back, color: AppColors.ink),
             onPressed: onBack,
-            label: Text(
+            label: const Text(
               'Back To Orders',
               style: TextStyle(
                 fontSize: 14,
@@ -41,17 +44,23 @@ class OrdersDetailsView extends StatelessWidget {
             children: [
               Text(
                 'Order #${order.id}',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               StatusBadge(status: order.status),
-              Spacer(),
+              const Spacer(),
               OrderActionButton(order: order, isUpdating: isUpdating),
             ],
           ),
-          SizedBox(height: 20),
-          OrderProgressStepper(status: order.status),
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
+          OrderProgressStepper(
+            status: order.status,
+            cancellationReason: order.cancellationReason,
+          ),
+          const SizedBox(height: 20),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -59,18 +68,18 @@ class OrdersDetailsView extends StatelessWidget {
                 child: OrderInfoCard(
                   icon: Icons.person,
                   label: 'Customer',
-                  value: order.costumerName,
+                  value: order.customerName,
                 ),
               ),
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
               Expanded(
                 child: OrderInfoCard(
-                  icon: Icons.add_home_work_sharp,
+                  icon: Icons.location_on_outlined,
                   label: 'Address',
                   value: order.deliveryAddress,
                 ),
               ),
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
               Expanded(
                 child: OrderInfoCard(
                   icon: Icons.date_range_outlined,
@@ -78,19 +87,18 @@ class OrdersDetailsView extends StatelessWidget {
                   value: formatDate(order.createdAt),
                 ),
               ),
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
               Expanded(
                 child: OrderInfoCard(
                   icon: Icons.payment,
                   label: 'Payment',
-                  value: order.paymentStatus ? 'Pain' : 'UnPain',
-                  paymentStatus: order.paymentStatus,
+                  value: order.paymentStatus.label,
+                  paymentStatus: order.paymentStatus == PaymentStatus.paid,
                 ),
               ),
-              SizedBox(width: 16),
             ],
           ),
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
           Expanded(
             child: SingleChildScrollView(
               child: Container(

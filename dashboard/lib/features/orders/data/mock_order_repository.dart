@@ -7,7 +7,7 @@ class MockOrderRepository implements OrderRepository {
 
   @override
   Future<List<OrderModel>> getOrders() async {
-    await Future.delayed(const Duration(seconds: 3));
+    await Future.delayed(const Duration(milliseconds: 600));
     return List.of(_orders);
   }
 
@@ -35,6 +35,8 @@ class MockOrderRepository implements OrderRepository {
     {
       'id': 1,
       'user_id': 4,
+      'borrower': {'name': 'Sara Ahmad', 'phone': '091100004'},
+      'delivery_address': 'Street 4, Damascus, Syria',
       'status': 'preparing',
       'payment_status': 'paid',
       'created_at': '2026-12-21T08:15:00.000000Z',
@@ -54,6 +56,8 @@ class MockOrderRepository implements OrderRepository {
     {
       'id': 2,
       'user_id': 5,
+      'borrower': {'name': 'Omar Khaled', 'phone': '091100005'},
+      'delivery_address': 'Street 5, Damascus, Syria',
       'status': 'preparing',
       'payment_status': 'paid',
       'created_at': '2026-12-21T10:40:00.000000Z',
@@ -82,6 +86,8 @@ class MockOrderRepository implements OrderRepository {
     {
       'id': 3,
       'user_id': 6,
+      'borrower': {'name': 'Lina Hasan', 'phone': '091100006'},
+      'delivery_address': 'Street 6, Damascus, Syria',
       'status': 'sent',
       'payment_status': 'paid',
       'created_at': '2026-12-20T09:30:00.000000Z',
@@ -101,6 +107,8 @@ class MockOrderRepository implements OrderRepository {
     {
       'id': 4,
       'user_id': 4,
+      'borrower': {'name': 'Sara Ahmad', 'phone': '091100004'},
+      'delivery_address': 'Street 4, Damascus, Syria',
       'status': 'sent',
       'payment_status': 'paid',
       'created_at': '2026-12-19T14:05:00.000000Z',
@@ -138,6 +146,8 @@ class MockOrderRepository implements OrderRepository {
     {
       'id': 5,
       'user_id': 7,
+      'borrower': {'name': 'Yazan Ali', 'phone': '091100007'},
+      'delivery_address': 'Street 7, Damascus, Syria',
       'status': 'received',
       'payment_status': 'paid',
       'created_at': '2026-12-10T11:20:00.000000Z',
@@ -157,6 +167,8 @@ class MockOrderRepository implements OrderRepository {
     {
       'id': 6,
       'user_id': 8,
+      'borrower': {'name': 'Huda Nasser', 'phone': '091100008'},
+      'delivery_address': 'Street 8, Damascus, Syria',
       'status': 'received',
       'payment_status': 'paid',
       'created_at': '2026-12-14T16:45:00.000000Z',
@@ -185,6 +197,8 @@ class MockOrderRepository implements OrderRepository {
     {
       'id': 7,
       'user_id': 5,
+      'borrower': {'name': 'Omar Khaled', 'phone': '091100005'},
+      'delivery_address': 'Street 5, Damascus, Syria',
       'status': 'received',
       'payment_status': 'paid',
       'created_at': '2026-12-01T09:00:00.000000Z',
@@ -204,6 +218,8 @@ class MockOrderRepository implements OrderRepository {
     {
       'id': 8,
       'user_id': 9,
+      'borrower': {'name': 'Karim Saleh', 'phone': '091100009'},
+      'delivery_address': 'Street 9, Damascus, Syria',
       'status': 'cancelled',
       'payment_status': 'paid',
       'created_at': '2026-12-18T13:10:00.000000Z',

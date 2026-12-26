@@ -29,6 +29,6 @@ class AppColors {
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [aqua, mist, Colors.white],
-    stops: [0.0, 0.30, 1.0],
+    stops: [0.0, 0.45, 1.0],
   );
 }

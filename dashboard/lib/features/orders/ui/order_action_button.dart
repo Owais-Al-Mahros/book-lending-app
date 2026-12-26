@@ -18,7 +18,7 @@ class OrderActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nextStatus = _nextStatus(order.status);
-    if (nextStatus == null) return Text('No Action');
+    if (nextStatus == null) return const Text('No Action');
     return FilledButton(
       style: FilledButton.styleFrom(backgroundColor: AppColors.slate),
       onPressed: isUpdating

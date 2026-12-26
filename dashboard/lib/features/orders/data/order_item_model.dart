@@ -18,11 +18,15 @@ class OrderItemModel {
   });
 
   double get totalPrice => price * quantity;
-  
+
   factory OrderItemModel.fromJson(Map<String, dynamic> json) {
+    // the book can be missing if the owner deleted it later
+    final book = json['book'];
+    final title = book is Map ? book['title'] as String? : null;
+
     return OrderItemModel(
       id: json['id'] as int,
-      bookTitle: json['book']['title'] as String,
+      bookTitle: title ?? 'Deleted book',
       quantity: json['quantity'] as int,
       borrowingDays: json['borrowing_days'] as int,
       price: double.parse(json['price'].toString()),

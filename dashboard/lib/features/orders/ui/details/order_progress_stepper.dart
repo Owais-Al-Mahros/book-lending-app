@@ -6,9 +6,14 @@ import '../../data/order_status.dart';
 enum _StepState { done, current, upcoming }
 
 class OrderProgressStepper extends StatelessWidget {
-  const OrderProgressStepper({super.key, required this.status});
+  const OrderProgressStepper({
+    super.key,
+    required this.status,
+    this.cancellationReason,
+  });
 
   final OrderStatus status;
+  final String? cancellationReason;
 
   static const _steps = [
     (OrderStatus.preparing, 'Preparing'),
@@ -17,7 +22,9 @@ class OrderProgressStepper extends StatelessWidget {
   ];
 
   _StepState _stateOf(int i, int currentIndex) {
-    if (status == OrderStatus.received) return _StepState.done;
+    if (status == OrderStatus.received || status == OrderStatus.returned) {
+      return _StepState.done;
+    }
     if (i < currentIndex) return _StepState.done;
     if (i == currentIndex) return _StepState.current;
     return _StepState.upcoming;
@@ -33,9 +40,11 @@ class OrderProgressStepper extends StatelessWidget {
           color: AppColors.sand,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Text(
-          'This order was cancelled',
-          style: TextStyle(
+        child: Text(
+          cancellationReason == null
+              ? 'This order was cancelled'
+              : 'This order was cancelled: $cancellationReason',
+          style: const TextStyle(
             color: AppColors.cancelledText,
             fontWeight: FontWeight.w600,
           ),

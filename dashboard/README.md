@@ -1,17 +1,36 @@
-# dashboard
+# Library dashboard (Flutter Web)
 
-A new Flutter project.
+Dashboard for the library owner: Overview, Orders (change status), Add Book (soon).
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+```bash
+cd dashboard
+flutter pub get
 
-A few resources to get you started if this is your first Flutter project:
+# 1) with the real backend (Laravel running on http://127.0.0.1:8000)
+flutter run -d chrome
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+# backend on another address
+flutter run -d chrome --dart-define=API_URL=http://192.168.1.5:8000/api
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+# 2) with fake data (no server needed, any login works)
+flutter run -d chrome --dart-define=USE_MOCK=true
+```
+
+Log in with an **owner** account (`role = owner`). Borrower accounts are rejected.
+
+## Structure
+
+```
+lib/
+  core/      network (Dio client), storage (token), theme, shared widgets
+  features/
+    auth/      login, owner check, session restore
+    shell/     sidebar + navigation
+    orders/    orders table, filter, order details, change status
+    overview/  stats cards, top books, orders by status
+```
+
+Each feature has `data/` (models + repositories: `Api...` and `Mock...`),
+`bloc/` and `ui/`.

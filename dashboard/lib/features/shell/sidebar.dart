@@ -1,4 +1,6 @@
 import 'package:dashboard/core/theme/app_colors.dart';
+import 'package:dashboard/features/auth/bloc/auth_bloc.dart';
+import 'package:dashboard/features/auth/bloc/auth_event.dart';
 import 'package:dashboard/features/shell/dashboard_sections.dart';
 import 'package:dashboard/features/shell/navigation_cubit.dart';
 import 'package:flutter/material.dart';
@@ -10,14 +12,7 @@ class Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.aqua, AppColors.mist, Colors.white],
-          stops: [0.0, 0.45, 1.0],
-        ),
-      ),
+      decoration: const BoxDecoration(gradient: AppColors.sidebarGradient),
       child: SizedBox(
         width: 240,
         height: double.infinity,
@@ -100,6 +95,25 @@ class Sidebar extends StatelessWidget {
                       ),
                     );
                   }),
+                  const Spacer(),
+                  Material(
+                    color: Colors.transparent,
+                    child: ListTile(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                      ),
+                      iconColor: AppColors.ink.withValues(alpha: 0.85),
+                      textColor: AppColors.ink.withValues(alpha: 0.85),
+                      leading: const Icon(Icons.logout, size: 22),
+                      title: const Text('Log out'),
+                      onTap: () => context.read<AuthBloc>().add(
+                        const AuthLogoutRequested(),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             );

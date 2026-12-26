@@ -14,10 +14,10 @@ class OverviewBloc extends Bloc<OverviewEvent, OverviewState> {
     OverviewLoadRequested event,
     Emitter<OverviewState> emit,
   ) async {
-    emit(OverviewLoading());
+    emit(const OverviewLoading());
     try {
-      final state = await _repo.getStats();
-      emit(OverviewSuccess(stats: state));
+      final stats = await _repo.getStats();
+      emit(OverviewSuccess(stats: stats));
     } catch (e) {
       emit(OverviewFailure(message: _message(e)));
     }

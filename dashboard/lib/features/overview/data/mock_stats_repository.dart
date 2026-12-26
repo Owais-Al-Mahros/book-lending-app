@@ -4,7 +4,7 @@ import 'package:dashboard/features/overview/data/stats_repository.dart';
 class MockStatsRepository implements StatsRepository {
   @override
   Future<StatsModel> getStats() async {
-    await Future.delayed(Duration(milliseconds: 700));
+    await Future.delayed(const Duration(milliseconds: 700));
     return StatsModel.fromJson(_json);
   }
 
@@ -19,11 +19,24 @@ class MockStatsRepository implements StatsRepository {
         "author": "Robert Martin",
         "borrow_count": 34,
       },
+      {
+        "id": 2,
+        "title": "The Pragmatic Programmer",
+        "author": "Andy Hunt",
+        "borrow_count": 27,
+      },
+      {
+        "id": 3,
+        "title": "Refactoring",
+        "author": "Martin Fowler",
+        "borrow_count": 19,
+      },
     ],
     "orders_by_status": {
       "preparing": 2,
       "sent": 2,
-      "received": 3,
+      "received": 2,
+      "returned": 1,
       "cancelled": 1,
     },
   };

@@ -14,6 +14,7 @@ class OrdersByStatusCard extends StatelessWidget {
       OrderStatus.preparing,
       OrderStatus.sent,
       OrderStatus.received,
+      OrderStatus.returned,
       OrderStatus.cancelled,
     ];
 
@@ -51,12 +52,15 @@ class OrdersByStatusCard extends StatelessWidget {
 
   Widget _statusRow(OrderStatus status, int count) {
     return Padding(
-      padding: EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           StatusBadge(status: status),
-          Spacer(),
-          Text('$count', style: TextStyle(fontWeight: FontWeight.w600)),
+          const Spacer(),
+          Text(
+            '$count',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );

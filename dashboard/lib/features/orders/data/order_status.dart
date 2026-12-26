@@ -3,6 +3,7 @@ enum OrderStatus {
   preparing('preparing', 'Preparing'),
   sent('sent', 'Sent'),
   received('received', 'Received'),
+  returned('returned', 'Returned'),
   cancelled('cancelled', 'Cancelled'),
   unknown('unknown', 'Unknown');
 

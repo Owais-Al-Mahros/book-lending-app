@@ -28,13 +28,13 @@ class StatCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(label, style: TextStyle(fontSize: 14)),
+              Text(label, style: const TextStyle(fontSize: 14)),
               Icon(icon, size: 20),
             ],
           ),
           Text(
             value,
-            style: TextStyle(
+            style: const TextStyle(
               color: AppColors.ink,
               fontSize: 26,
               fontWeight: FontWeight.w900,

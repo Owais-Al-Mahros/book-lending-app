@@ -15,7 +15,6 @@ class OrderInfoCard extends StatelessWidget {
   });
 
   @override
-  @override
   Widget build(BuildContext context) {
     final paid = paymentStatus;
     return Container(

@@ -48,7 +48,7 @@ class _OrdersPageState extends State<OrdersPage> {
                 return OrdersDetailsView(
                   order: order,
                   onBack: () => setState(() => _selectedOrderId = null),
-                  isUpdating: state.updatingOrderId == order.id,
+                  isUpdating: state.updatingOrderIds.contains(order.id),
                 );
               }
             case OrdersLoadStatus.failure:

@@ -63,7 +63,7 @@ class OrdersListView extends StatelessWidget {
                     ? const Center(child: Text('No orders found.'))
                     : OrdersTable(
                         orders: state.visibleOrders,
-                        updatingOrderId: state.updatingOrderId,
+                        updatingOrderIds: state.updatingOrderIds,
                         onOrderTap: onOrderTap,
                       ),
               ),

@@ -30,6 +30,35 @@ class MockOrderRepository implements OrderRepository {
     return update;
   }
 
+  @override
+  Future<OrderModel> returnBooks(int orderId, int itemId, int quantity) async {
+    await Future.delayed(const Duration(milliseconds: 700));
+    final index = _orders.indexWhere((x) => x.id == orderId);
+    if (index == -1) throw Exception('Order not found');
+    final order = _orders[index];
+    if (order.status != OrderStatus.received) {
+      throw Exception('This order is not eligible for return.');
+    }
+
+    final items = order.items
+        .map(
+          (item) => item.id == itemId
+              ? item.copyWith(
+                  returnedQuantity: item.returnedQuantity + quantity,
+                )
+              : item,
+        )
+        .toList();
+    final allReturned = items.every((item) => item.remainingQuantity == 0);
+
+    final update = order.copyWith(
+      items: items,
+      status: allReturned ? OrderStatus.returned : null,
+    );
+    _orders[index] = update;
+    return update;
+  }
+
   final List<Map<String, dynamic>> _json = [
     // 1) preparing: كتاب واحد
     {

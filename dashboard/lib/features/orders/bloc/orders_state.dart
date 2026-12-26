@@ -8,14 +8,15 @@ class OrdersState extends Equatable {
   final OrdersLoadStatus loadStatus;
   final List<OrderModel> orders;
   final OrderStatus? filter;
-  final int? updatingOrderId;
+  // ids of the orders that are being updated right now
+  final Set<int> updatingOrderIds;
   final String? errorMessage;
 
   const OrdersState({
     this.loadStatus = OrdersLoadStatus.loading,
     this.orders = const [],
     this.filter,
-    this.updatingOrderId,
+    this.updatingOrderIds = const {},
     this.errorMessage,
   });
 
@@ -29,8 +30,7 @@ class OrdersState extends Equatable {
     List<OrderModel>? orders,
     OrderStatus? filter,
     bool clearFilter = false,
-    int? updatingOrderId,
-    bool clearUpdatingOrderId = false,
+    Set<int>? updatingOrderIds,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -38,14 +38,12 @@ class OrdersState extends Equatable {
       loadStatus: loadStatus ?? this.loadStatus,
       orders: orders ?? this.orders,
       filter: clearFilter ? null : (filter ?? this.filter),
-      updatingOrderId: clearUpdatingOrderId
-          ? null
-          : (updatingOrderId ?? this.updatingOrderId),
+      updatingOrderIds: updatingOrderIds ?? this.updatingOrderIds,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 
   @override
-  List<Object?> get props => [loadStatus , orders , filter , updatingOrderId ,errorMessage];
+  List<Object?> get props => [loadStatus , orders , filter , updatingOrderIds ,errorMessage];
 }
 

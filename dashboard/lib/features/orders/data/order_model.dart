@@ -55,7 +55,7 @@ class OrderModel {
     );
   }
 
-  OrderModel copyWith({OrderStatus? status}) {
+  OrderModel copyWith({OrderStatus? status, List<OrderItemModel>? items}) {
     return OrderModel(
       id: id,
       userId: userId,
@@ -65,7 +65,7 @@ class OrderModel {
       customerPhone: customerPhone,
       deliveryAddress: deliveryAddress,
       cancellationReason: cancellationReason,
-      items: items,
+      items: items ?? this.items,
       createdAt: createdAt,
     );
   }

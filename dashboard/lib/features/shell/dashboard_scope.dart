@@ -1,5 +1,6 @@
 import 'package:dashboard/features/orders/bloc/orders_bloc.dart';
 import 'package:dashboard/features/orders/bloc/orders_event.dart';
+import 'package:dashboard/features/orders/bloc/orders_state.dart';
 import 'package:dashboard/features/orders/data/order_repository.dart';
 import 'package:dashboard/features/overview/bloc/overview_bloc.dart';
 import 'package:dashboard/features/overview/bloc/overview_event.dart';
@@ -30,7 +31,16 @@ class DashboardScope extends StatelessWidget {
                 ..add(const OverviewLoadRequested()),
         ),
       ],
-      child: const DashboardShell(),
+      // when an order changes, load the overview numbers again
+      child: BlocListener<OrdersBloc, OrdersState>(
+        listenWhen: (previous, current) =>
+            previous.loadStatus == OrdersLoadStatus.success &&
+            current.loadStatus == OrdersLoadStatus.success &&
+            !identical(previous.orders, current.orders),
+        listener: (context, state) =>
+            context.read<OverviewBloc>().add(const OverviewLoadRequested()),
+        child: const DashboardShell(),
+      ),
     );
   }
 }

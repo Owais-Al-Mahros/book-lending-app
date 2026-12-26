@@ -109,7 +109,7 @@ class OrdersDetailsView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.mist),
                 ),
-                child: OrderItemsTable(order: order),
+                child: OrderItemsTable(order: order, isUpdating: isUpdating),
               ),
             ),
           ),

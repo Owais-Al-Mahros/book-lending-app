@@ -19,6 +19,18 @@ class OrderItemModel {
 
   double get totalPrice => price * quantity;
 
+  OrderItemModel copyWith({int? returnedQuantity}) {
+    return OrderItemModel(
+      id: id,
+      bookTitle: bookTitle,
+      quantity: quantity,
+      borrowingDays: borrowingDays,
+      price: price,
+      returnDate: returnDate,
+      returnedQuantity: returnedQuantity ?? this.returnedQuantity,
+    );
+  }
+
   factory OrderItemModel.fromJson(Map<String, dynamic> json) {
     // the book can be missing if the owner deleted it later
     final book = json['book'];

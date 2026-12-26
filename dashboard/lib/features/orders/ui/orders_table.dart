@@ -7,12 +7,12 @@ import 'package:dashboard/features/orders/ui/status_badge.dart';
 
 class OrdersTable extends StatelessWidget {
   final List<OrderModel> orders;
-  final int? updatingOrderId;
+  final Set<int> updatingOrderIds;
   final ValueChanged<int> onOrderTap;
   const OrdersTable({
     super.key,
     required this.orders,
-    required this.updatingOrderId,
+    required this.updatingOrderIds,
     required this.onOrderTap,
   });
 
@@ -52,7 +52,10 @@ class OrdersTable extends StatelessWidget {
             DataCell(Text('\$${o.total.toStringAsFixed(2)}')),
             DataCell(StatusBadge(status: o.status)),
             DataCell(
-              OrderActionButton(order: o, isUpdating: o.id == updatingOrderId),
+              OrderActionButton(
+                order: o,
+                isUpdating: updatingOrderIds.contains(o.id),
+              ),
             ),
           ],
         );

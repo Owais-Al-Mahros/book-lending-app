@@ -21,6 +21,17 @@ class OrdersFilterChanged extends OrdersEvent {
   List<Object?> get props => [status];
 }
 
+class OrderReturnRequested extends OrdersEvent {
+  final int orderId;
+  final int itemId;
+  final int quantity;
+
+  const OrderReturnRequested(this.orderId, this.itemId, this.quantity);
+
+  @override
+  List<Object> get props => [orderId, itemId, quantity];
+}
+
 class OrderStatusUpdateRequested extends OrdersEvent {
   final int orderId;
   final OrderStatus newStatus;

@@ -9,11 +9,6 @@ import 'package:dashboard/features/overview/data/stats_repository.dart';
 import 'package:dashboard/features/overview/data/top_book_model.dart';
 import 'package:dio/dio.dart';
 
-/// The server has no single "stats" endpoint, so we build the numbers from:
-///  - GET /books?per_page=1       -> meta.total  (number of books)
-///  - GET /reports/top-books      -> top borrowed books
-///  - GET /reports/activity       -> total borrowed books
-///  - GET /orders                 -> orders by status + number of customers
 class ApiStatsRepository implements StatsRepository {
   final ApiClient _client;
   final OrderRepository _orders;

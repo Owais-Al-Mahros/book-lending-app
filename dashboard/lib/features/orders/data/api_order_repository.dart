@@ -54,4 +54,17 @@ class ApiOrderRepository implements OrderRepository {
       throw ApiException.fromDio(e);
     }
   }
+
+  @override
+  Future<OrderModel> returnBooks(int orderId, int itemId, int quantity) async {
+    try {
+      final res = await _client.dio.patch(
+        '${ApiConstants.orders}/$orderId/items/$itemId/return',
+        data: {'quantity': quantity},
+      );
+      return OrderModel.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
 }

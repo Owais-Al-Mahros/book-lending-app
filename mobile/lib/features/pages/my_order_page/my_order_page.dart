@@ -181,21 +181,31 @@ class _MyOrderPageState extends State<MyOrderPage> {
                         if (orders.isEmpty) {
                           return const Center(child: Text('No Orders Here.'));
                         }
-                        return ListView.separated(
-                          itemCount: orders.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (_, i) => OrderCard(
-                            order: orders[i],
-                            onPay: orders[i].canPay
-                                ? () => _payOrder(orders[i])
-                                : null,
-                            onCancel: orders[i].canCancel
-                                ? () => _cancelOrder(orders[i])
-                                : null,
-                            onReturn: orders[i].canReturn
-                                ? () => _returnOrder(orders[i])
-                                : null,
+                        return RefreshIndicator(
+                          color: MyColors.basicColor,
+                          onRefresh: ()async=>context.read<OrdersBloc>().add(const OrdersRequested()),
+                          child: orders.isEmpty? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              SizedBox(height: 200,),
+                              Center(child: Text("No Order Here"),)
+                            ],
+                          ) :ListView.separated(
+                            itemCount: orders.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (_, i) => OrderCard(
+                              order: orders[i],
+                              onPay: orders[i].canPay
+                                  ? () => _payOrder(orders[i])
+                                  : null,
+                              onCancel: orders[i].canCancel
+                                  ? () => _cancelOrder(orders[i])
+                                  : null,
+                              onReturn: orders[i].canReturn
+                                  ? () => _returnOrder(orders[i])
+                                  : null,
+                            ),
                           ),
                         );
                       }

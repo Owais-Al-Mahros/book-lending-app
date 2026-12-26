@@ -88,9 +88,8 @@ class Sidebar extends StatelessWidget {
                                   : FontWeight.w500,
                             ),
                           ),
-                          onTap: () => context
-                              .read<NavigationCubit>()
-                              .select(section),
+                          onTap: () =>
+                              context.read<NavigationCubit>().select(section),
                         ),
                       ),
                     );

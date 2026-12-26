@@ -8,7 +8,7 @@ import 'package:mobile/features/pages/home_page/nav_bar_page.dart';
 import 'package:mobile/features/pages/login_page/my_widgets.dart';
 import 'package:mobile/features/pages/login_page/sign_up_page.dart';
 import 'package:mobile/core/utils/validators.dart';
-import 'package:mobile/features/pages/login_page/forgot_password_screen.dart';
+import 'package:mobile/features/forgot_password/ui/forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});

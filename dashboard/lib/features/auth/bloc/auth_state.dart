@@ -19,7 +19,7 @@ class AuthAuthenticated extends AuthState {
   const AuthAuthenticated(this.user);
 
   @override
-  List<Object?> get props => [user.id];
+  List<Object?> get props => [user];
 }
 
 /// Shows the login page. [isLoading] = a login request is running.

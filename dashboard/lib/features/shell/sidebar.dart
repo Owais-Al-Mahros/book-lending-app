@@ -1,6 +1,7 @@
 import 'package:dashboard/core/theme/app_colors.dart';
+import 'package:dashboard/core/widgets/logout_button.dart';
 import 'package:dashboard/features/auth/bloc/auth_bloc.dart';
-import 'package:dashboard/features/auth/bloc/auth_event.dart';
+import 'package:dashboard/features/auth/bloc/auth_state.dart';
 import 'package:dashboard/features/shell/dashboard_sections.dart';
 import 'package:dashboard/features/shell/navigation_cubit.dart';
 import 'package:flutter/material.dart';
@@ -95,24 +96,26 @@ class Sidebar extends StatelessWidget {
                     );
                   }),
                   const Spacer(),
-                  Material(
-                    color: Colors.transparent,
-                    child: ListTile(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                      ),
-                      iconColor: AppColors.ink.withValues(alpha: 0.85),
-                      textColor: AppColors.ink.withValues(alpha: 0.85),
-                      leading: const Icon(Icons.logout, size: 22),
-                      title: const Text('Log out'),
-                      onTap: () => context.read<AuthBloc>().add(
-                        const AuthLogoutRequested(),
-                      ),
-                    ),
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, state) {
+                      if (state is! AuthAuthenticated) {
+                        return CircularProgressIndicator();
+                      }
+                      final user = state.user;
+                      return Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: AppColors.teal,
+                            foregroundColor: AppColors.ink,
+                            child: Text(user.name[0].toUpperCase()),
+                          ),
+                          SizedBox(width: 10),
+                          Text(user.name),
+                        ],
+                      );
+                    },
                   ),
+                  const LogoutButton(),
                 ],
               ),
             );

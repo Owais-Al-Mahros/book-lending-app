@@ -83,36 +83,4 @@ class AuthRepository {
   Future<void> cleanToken() async {
     await _client.tokenStorage.clearToken();
   }
-  
-  Future<void> forgotPassword({required String email}) async {
-    try {
-      await _client.dio.post(
-        ApiConstants.forgotPassword,
-        data: {'email': email.trim()},
-      );
-    } on DioException catch (e) {
-      throw ApiException.fromDio(e);
-    }
-  }
-
-  Future<void> resetPassword({
-    required String email,
-    required String code,
-    required String password,
-    required String passwordConfirmation,
-  }) async {
-    try {
-      await _client.dio.post(
-        ApiConstants.resetPassword,
-        data: {
-          'email': email.trim(),
-          'code': code.trim(),
-          'password': password,
-          'password_confirmation': passwordConfirmation,
-        },
-      );
-    } on DioException catch (e) {
-      throw ApiException.fromDio(e);
-    }
-  }
 }

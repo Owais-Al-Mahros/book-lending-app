@@ -8,6 +8,7 @@ import 'package:mobile/features/auth/data/auth_repository.dart';
 import 'package:mobile/features/bloc/search_bloc.dart';
 import 'package:mobile/features/books/bloc/book_bloc.dart';
 import 'package:mobile/features/books/data/book_repository.dart';
+import 'package:mobile/features/forgot_password/data/forgot_password_repository.dart';
 import 'package:mobile/features/cart/bloc/cart_cubit.dart';
 import 'package:mobile/features/cart/data/checkout_repository.dart';
 import 'package:mobile/features/orders/data/order_repository.dart';
@@ -48,6 +49,9 @@ class MyApp extends StatelessWidget {
         ),
         RepositoryProvider<OrderRepository>(
           create: (_) => ApiOrderRepository(ApiClient()),
+        ),
+        RepositoryProvider<ForgotPasswordRepository>(
+          create: (_) => ForgotPasswordRepository(ApiClient()),
         ),
         RepositoryProvider<CheckoutRepository>(
           create: (_) => CheckoutRepository(ApiClient()),

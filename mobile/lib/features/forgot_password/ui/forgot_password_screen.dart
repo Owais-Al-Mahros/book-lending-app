@@ -2,10 +2,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/core/utils/validators.dart';
-import 'package:mobile/features/auth/bloc/forgot_password_bloc.dart';
-import 'package:mobile/features/auth/bloc/forgot_password_event.dart';
-import 'package:mobile/features/auth/bloc/forgot_password_state.dart';
-import 'package:mobile/features/auth/data/auth_repository.dart';
+import 'package:mobile/features/forgot_password/bloc/forgot_password_bloc.dart';
+import 'package:mobile/features/forgot_password/bloc/forgot_password_event.dart';
+import 'package:mobile/features/forgot_password/bloc/forgot_password_state.dart';
+import 'package:mobile/features/forgot_password/data/forgot_password_repository.dart';
 import 'package:mobile/features/pages/colors.dart';
 import 'package:mobile/features/pages/login_page/my_widgets.dart';
 
@@ -108,7 +108,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ForgotPasswordBloc(context.read<AuthRepository>()),
+      create: (context) => ForgotPasswordBloc(context.read<ForgotPasswordRepository>()),
       child: BlocConsumer<ForgotPasswordBloc, ForgotPasswordState>(
         listener: (context, state) {
           if (state is ForgotPasswordFailure) {

@@ -1,15 +1,15 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/core/network/api_exception.dart';
-import 'package:mobile/features/auth/data/auth_repository.dart';
+import 'package:mobile/features/forgot_password/data/forgot_password_repository.dart';
 
 import 'forgot_password_event.dart';
 import 'forgot_password_state.dart';
 
 class ForgotPasswordBloc
     extends Bloc<ForgotPasswordEvent, ForgotPasswordState> {
-  final AuthRepository _authRepository;
+  final ForgotPasswordRepository _repository;
 
-  ForgotPasswordBloc(this._authRepository) : super(ForgotPasswordInitial()) {
+  ForgotPasswordBloc(this._repository) : super(ForgotPasswordInitial()) {
     on<ForgotPasswordCodeRequested>(_onCodeRequested);
     on<ForgotPasswordResetSubmitted>(_onResetSubmitted);
   }
@@ -20,7 +20,7 @@ class ForgotPasswordBloc
   ) async {
     emit(ForgotPasswordLoading());
     try {
-      await _authRepository.forgotPassword(email: event.email);
+      await _repository.forgotPassword(email: event.email);
       emit(const ForgotPasswordCodeSent());
     } on ApiException catch (e) {
       emit(ForgotPasswordFailure(e.message));
@@ -35,7 +35,7 @@ class ForgotPasswordBloc
   ) async {
     emit(ForgotPasswordLoading());
     try {
-      await _authRepository.resetPassword(
+      await _repository.resetPassword(
         email: event.email,
         code: event.code,
         password: event.password,

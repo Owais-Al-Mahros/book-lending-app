@@ -30,5 +30,23 @@ class UserSeeder extends Seeder
                 'role' => 'owner',
             ]
         );
+        User::updateOrCreate(
+            ['phone' => '0951845014'],
+            [
+                'name' => 'rslan',
+                'email' => 'rslan123@gmail.com',
+                'password' => '123456789',
+                'role' => 'owner',
+            ]
+        );
+        User::updateOrCreate(
+            ['phone' => 'null'],
+            [
+                'name' => 'sidra',
+                'email' => 'sidra123@gmail.com',
+                'password' => '123456789',
+                'role' => 'owner',
+            ]
+        );
     }
 }
